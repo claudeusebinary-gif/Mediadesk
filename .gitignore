@@ -1,1 +1,12 @@
-/logo.ico
+# Temp & Office lock files
+~$*
+*.tmp
+*.log
+
+# Local test & QA artifacts (not needed for the live website)
+MediaDesk-Word-Chart-Catalog-EDITED.docx
+docx_tab_test/
+tests/
+viewer-qa-report.md
+AGENT_SKILLS_AND_CODING_GUIDE.md
+node_modules/

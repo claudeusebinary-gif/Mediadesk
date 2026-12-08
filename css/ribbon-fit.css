@@ -1,0 +1,54 @@
+#tabtools{display:none!important}
+html body #doctools .rpane.tl-ribbon .wb{align-items:stretch;gap:calc(5px*var(--s,1))!important}
+html body #doctools .rpane.tl-ribbon .wc{display:flex;flex-direction:column;justify-content:center;gap:6px;align-self:center}
+html body #doctools .rpane.tl-ribbon .tl-size,html body #doctools .rpane.tl-ribbon .tb.tl-small{height:24px!important;min-height:0;padding:0 6px;gap:6px;justify-content:flex-start;font-size:12.5px;line-height:1}
+html body #doctools .rpane.tl-ribbon .tl-size{padding:0 2px}
+html body #doctools .rpane.tl-ribbon .tl-size input{height:22px;width:56px;box-sizing:border-box;padding:0 4px;font-size:12.5px}
+html body #doctools .rpane.tl-ribbon .tl-size svg,html body #doctools .rpane.tl-ribbon .tb.tl-small svg{width:15px!important;height:15px!important;flex:none;color:#5b9bd5}
+html body #doctools .rpane.tl-ribbon .tl-align{align-self:center;grid-template-columns:repeat(3,26px);gap:2px}
+html body #doctools .rpane.tl-ribbon .tl-align .tb{width:26px;height:26px!important;min-width:0!important;padding:0;display:flex;align-items:center;justify-content:center}
+html body #doctools .rpane.tl-ribbon .tl-align svg{width:21px!important;height:21px!important}
+html body #doctools .rpane.tl-ribbon .tl-align .tb.on{outline:2px solid #3b6fd6;outline-offset:-1px;background:rgba(59,111,214,.2);border-radius:3px}
+html body #doctools .rpane.tl-ribbon .tb.tl-launch{height:14px!important;min-width:14px!important}
+html body #doctools .rpane.tl-ribbon .tb.tl-launch svg{width:12px!important;height:12px!important;color:inherit}
+
+@property --k{syntax:'<number>';inherits:true;initial-value:1}
+@property --s{syntax:'<number>';inherits:true;initial-value:1}
+#doctools .rpane[data-p]{--k:1;--s:1;overflow-x:hidden!important;contain:style;transition:--k .28s cubic-bezier(.4,0,.2,1),--s .28s cubic-bezier(.4,0,.2,1)}
+#doctools .rpane[data-p="home"]{transition:--s .28s cubic-bezier(.4,0,.2,1)}
+#doctools .rpane[data-p].rf-measuring,
+#doctools .rpane[data-p="home"].rf-measuring #cdstyles.wsc{transition:none!important}
+@media (prefers-reduced-motion:reduce){#doctools .rpane[data-p],#doctools #cdstyles.wsc{transition:none!important}}
+
+/* big icons + big buttons */
+html body #doctools .rpane[data-p] .tb.wlg>svg:first-child,
+html body #doctools .rpane[data-p] .tb.wlg>span:first-child>svg:only-child{
+  width:calc(26px*var(--k))!important;height:calc(26px*var(--k))!important;flex:none!important}
+html body #doctools .rpane[data-p] .tb.wlg{
+  min-width:calc(44px*var(--k))!important;
+  padding:calc(6px*var(--k)) calc(5px*var(--s))!important;
+  gap:calc(5px*var(--k))!important;font-size:calc(12.5px*var(--k))!important;
+  line-height:1.2!important;letter-spacing:.012em!important;justify-content:flex-start!important}
+html body #doctools .rpane[data-p] .tb.wlg span{line-height:1.2!important;letter-spacing:.012em!important;text-align:center}
+
+/* small icons, small buttons, dropdowns, group names */
+html body #doctools .rpane[data-p] .tb:not(.wlg)>svg:not(.cv):not(.car){
+  width:calc(16px*var(--k))!important;height:calc(16px*var(--k))!important}
+html body #doctools .rpane[data-p] .tb:not(.wlg){
+  height:calc(28px*var(--k))!important;min-width:calc(28px*var(--k))!important;
+  font-size:calc(12.5px*var(--k))!important;letter-spacing:.012em!important}
+html body #doctools .rpane[data-p] select{height:calc(28px*var(--k))!important;font-size:12.5px!important;contain:style}
+html body #doctools .rpane[data-p] #docfont{width:calc(130px*var(--k))!important}
+html body #doctools .rpane[data-p] #docsize{width:calc(58px*var(--k))!important}
+html body #doctools .rpane[data-p] .wl{font-size:calc(11px*var(--k))!important;letter-spacing:.012em!important}
+
+/* spacing (this is what grows when there is extra room) */
+html body #doctools .rpane[data-p] .wg{padding:0 calc(9px*var(--s))!important}
+html body #doctools .rpane[data-p] .wg:first-child{padding-left:0!important}
+html body #doctools .rpane[data-p] .wb{gap:calc(5px*var(--s))!important}
+html body #doctools #cdstyles.wsc{width:calc(520px*var(--k))!important;transition:width .28s cubic-bezier(.4,0,.2,1)}
+html body #doctools .rpane[data-p]{min-height:var(--ph,0px)}
+/* plain outline icons get a color; icons that already have colors keep them */
+html body #doctools .rpane[data-p] .tb.wlg:not(.cl)>svg:first-child,
+html body #doctools .rpane[data-p] .tb.wlg:not(.cl)>span:first-child>svg:only-child{color:#5b9bd5}
+html body #doctools .rpane[data-p] .tb.wlg:not(.cl):hover>svg:first-child{color:#7fb2ea}

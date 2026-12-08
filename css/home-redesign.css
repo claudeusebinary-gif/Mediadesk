@@ -1,0 +1,698 @@
+:root {
+    --mdh-bg: #f4f5f9;
+    --mdh-panel: #ffffff;
+    --mdh-hover: #eef0f6;
+    --mdh-line: #dde1ec;
+    --mdh-text: #141829;
+    --mdh-muted: #5d667d;
+    --mdh-accent: #4c5fe0;
+    --mdh-on: #ffffff;
+    --mdh-video: #4c5fe0;
+    --mdh-photo: #0f9f87;
+    --mdh-doc: #c27a12;
+    --mdh-docx: #3b6fd6;
+    --mdh-pptx: #ea580c;
+    --mdh-pdf: #dc2626;
+    --mdh-glow: rgba(76, 95, 224, .10);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --mdh-bg: #080a10;
+        --mdh-panel: #0e121b;
+        --mdh-hover: #131825;
+        --mdh-line: #1f2636;
+        --mdh-text: #eef1f8;
+        --mdh-muted: #8b94aa;
+        --mdh-accent: #7b8cf7;
+        --mdh-on: #0a0d1a;
+        --mdh-video: #7b8cf7;
+        --mdh-photo: #4fd1b5;
+        --mdh-doc: #f2b86b;
+        --mdh-docx: #4c7bf3;
+        --mdh-pptx: #f97316;
+        --mdh-pdf: #f87171;
+        --mdh-glow: rgba(123, 140, 247, .14);
+    }
+}
+:root[data-theme="dark"] {
+    --mdh-bg: #080a10;
+    --mdh-panel: #0e121b;
+    --mdh-hover: #131825;
+    --mdh-line: #1f2636;
+    --mdh-text: #eef1f8;
+    --mdh-muted: #8b94aa;
+    --mdh-accent: #7b8cf7;
+    --mdh-on: #0a0d1a;
+    --mdh-video: #7b8cf7;
+    --mdh-photo: #4fd1b5;
+    --mdh-doc: #f2b86b;
+    --mdh-docx: #4c7bf3;
+    --mdh-pptx: #f97316;
+    --mdh-pdf: #f87171;
+    --mdh-glow: rgba(123, 140, 247, .14);
+}
+
+/* Full-bleed homepage below the existing Mediadesk navbar */
+body:not(.hasfiles) {
+    padding: 0;
+    gap: 0;
+    background: var(--mdh-bg);
+}
+body:not(.hasfiles) > header {
+    margin: 0;
+    z-index: 20;
+    position: relative;
+}
+body:not(.hasfiles) #stage {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--mdh-bg);
+    display: block;
+    overflow: hidden;
+    padding: 0;
+    height: 100%;
+    min-height: 0;
+}
+
+#empty {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+    color: var(--mdh-text);
+    background: var(--mdh-bg);
+    font: 15px/1.55 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+}
+#empty .mdh-shell {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+}
+#empty .mdh-main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(20px, 4vh, 44px) clamp(20px, 5vw, 64px);
+    overflow-y: auto;
+    background: radial-gradient(60% 50% at 50% 0%, var(--mdh-glow), transparent 70%);
+}
+#empty .mdh-stage {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+}
+#empty .mdh-h1 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 5.2vh, 46px);
+    line-height: 1.06;
+    letter-spacing: -.025em;
+    font-weight: 700;
+    color: var(--mdh-text);
+    display: block;
+}
+#empty .mdh-lede {
+    margin: 0 0 clamp(20px, 3.2vh, 28px);
+    color: var(--mdh-muted);
+    max-width: 50ch;
+    font-size: 15px;
+    line-height: 1.55;
+}
+#empty .mdh-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 12px 0 14px;
+    background: var(--mdh-panel);
+    border: 1px solid var(--mdh-line);
+    border-radius: 0;
+    margin-bottom: clamp(16px, 2.8vh, 24px);
+    transition: border-color .15s;
+}
+#empty .mdh-search:focus-within {
+    border-color: var(--mdh-accent);
+}
+#empty .mdh-search svg {
+    width: 16px;
+    height: 16px;
+    color: var(--mdh-muted);
+    flex: none;
+}
+#empty .mdh-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--mdh-text);
+    font: inherit;
+    font-size: 14px;
+    padding: 0;
+    border-radius: 0;
+    outline: none;
+}
+#empty .mdh-search input::placeholder {
+    color: var(--mdh-muted);
+}
+#empty .mdh-search kbd,
+#empty .mdh-keys kbd {
+    position: static;
+    right: auto;
+    top: auto;
+    transform: none;
+    display: inline-block;
+    font: 500 11px/1 ui-monospace, "Cascadia Code", Consolas, monospace;
+    color: var(--mdh-muted);
+    background: var(--mdh-hover);
+    border: 1px solid var(--mdh-line);
+    border-radius: 0;
+    padding: 5px 7px;
+    white-space: nowrap;
+}
+#empty .mdh-cta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: clamp(22px, 3.8vh, 36px);
+}
+#empty .mdh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 0;
+    background: var(--mdh-accent);
+    color: var(--mdh-on);
+    font: 600 15px/1 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    cursor: pointer;
+    box-shadow: 0 10px 30px -12px var(--mdh-accent);
+    transition: transform .12s, filter .15s;
+}
+#empty .mdh-btn:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+}
+#empty .mdh-btn:active {
+    transform: translateY(0);
+}
+#empty .mdh-btn svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+}
+#empty .mdh-cta-hint {
+    font-size: 13.5px;
+    color: var(--mdh-muted);
+}
+#empty .mdh-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--mdh-muted);
+    font-size: 12.5px;
+    margin-bottom: 14px;
+}
+#empty .mdh-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--mdh-line);
+}
+#empty .mdh-cats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+#empty .mdh-cat {
+    position: relative;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 8%, var(--mdh-panel)), var(--mdh-panel) 65%);
+    border: 1px solid var(--mdh-line);
+    border-left: 3px solid var(--c);
+    border-radius: 0;
+    padding: 15px 15px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color .15s, background .15s;
+}
+#empty .mdh-cat:hover {
+    border-color: color-mix(in srgb, var(--c) 55%, var(--mdh-line));
+    border-left-color: var(--c);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 12%, var(--mdh-panel)), var(--mdh-hover) 65%);
+}
+#empty .mdh-cat-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+#empty .mdh-cat-top svg {
+    width: 30px;
+    height: 30px;
+    padding: 7px;
+    border-radius: 0;
+    flex: none;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+}
+#empty .mdh-cat-top h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mdh-text);
+    letter-spacing: 0;
+}
+#empty .mdh-cat-top .mdh-count {
+    margin-left: auto;
+    font-size: 12.5px;
+    color: var(--mdh-muted);
+    font-variant-numeric: tabular-nums;
+}
+#empty .mdh-cat p {
+    margin: -4px 0 0;
+    font-size: 12.5px;
+    color: var(--mdh-muted);
+}
+#empty .mdh-actions {
+    display: flex;
+    gap: 7px;
+    margin-top: auto;
+}
+#empty .mdh-mini {
+    flex: 1;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 0;
+    border: 1px solid var(--mdh-line);
+    background: color-mix(in srgb, var(--mdh-bg) 55%, transparent);
+    color: var(--mdh-text);
+    font: 500 13px/1 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, border-color .15s;
+}
+#empty .mdh-mini:hover {
+    background: var(--mdh-hover);
+    border-color: color-mix(in srgb, var(--c) 45%, var(--mdh-line));
+}
+#empty .mdh-newp {
+    width: 100%;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border-radius: 0;
+    border: 1px dashed var(--mdh-line);
+    background: transparent;
+    color: var(--mdh-text);
+    font: 500 14px/1 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    cursor: pointer;
+    padding: 0 16px;
+    transition: background .15s, border-color .15s;
+}
+#empty .mdh-newp:hover {
+    background: var(--mdh-panel);
+    border-style: solid;
+    border-color: var(--mdh-accent);
+}
+#empty .mdh-newp svg {
+    width: 15px;
+    height: 15px;
+    color: var(--mdh-muted);
+    flex: none;
+}
+#empty .mdh-keys {
+    margin-top: clamp(18px, 3vh, 28px);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--mdh-muted);
+}
+#empty .mdh-keys .mdh-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: color .15s;
+}
+#empty .mdh-keys .mdh-key:hover {
+    color: var(--mdh-text);
+}
+#empty .mdh-keys .mdh-key:hover kbd {
+    border-color: var(--mdh-accent);
+    color: var(--mdh-text);
+}
+
+/* Right sidebar: Pick up where you left off */
+#empty .mdh-side {
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    padding: 22px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+#empty .mdh-side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 0 4px;
+}
+#empty .mdh-side-head h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--mdh-text);
+}
+#empty .mdh-link {
+    border: 0;
+    background: transparent;
+    color: var(--mdh-muted);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 0;
+}
+#empty .mdh-link:hover {
+    color: var(--mdh-text);
+}
+#empty .mdh-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1;
+}
+#empty .mdh-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+    border-radius: 0;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background .12s, border-color .12s;
+}
+#empty .mdh-item:hover {
+    background: var(--mdh-hover);
+    border-color: var(--mdh-line);
+}
+#empty .mdh-rm {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin-left: 2px;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--mdh-muted);
+    font: 500 16px/1 system-ui, sans-serif;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s, color .12s, background .12s, border-color .12s;
+}
+#empty .mdh-item:hover .mdh-rm,
+#empty .mdh-item:focus-within .mdh-rm {
+    opacity: 1;
+    pointer-events: auto;
+}
+#empty .mdh-rm:hover {
+    color: var(--mdh-text);
+    background: color-mix(in srgb, var(--mdh-line) 55%, transparent);
+    border-color: var(--mdh-line);
+}
+#empty .mdh-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 0;
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 24%, transparent);
+}
+#empty .mdh-ico svg {
+    width: 15px;
+    height: 15px;
+}
+#empty .mdh-ico.mdh-docico {
+    border-radius: 4px;
+}
+#empty .mdh-ico.mdh-docico svg {
+    width: 24px;
+    height: 24px;
+}
+#empty .mdh-meta {
+    min-width: 0;
+    flex: 1;
+}
+#empty .mdh-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--mdh-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#empty .mdh-sub {
+    font-size: 12px;
+    color: var(--mdh-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#empty .mdh-bar {
+    height: 3px;
+    margin-top: 7px;
+    background: var(--mdh-line);
+    border-radius: 2px;
+    overflow: hidden;
+}
+#empty .mdh-bar i {
+    display: block;
+    height: 100%;
+    background: var(--c);
+}
+#empty .mdh-empty-rec {
+    padding: 20px 8px;
+    font-size: 13px;
+    color: var(--mdh-muted);
+    line-height: 1.5;
+}
+#empty .mdh-side-foot {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--mdh-line);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+#empty .mdh-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+#empty .mdh-stats div {
+    padding: 2px 4px;
+}
+#empty .mdh-stats b {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--mdh-text);
+    font-variant-numeric: tabular-nums;
+}
+#empty .mdh-stats span {
+    font-size: 11.5px;
+    color: var(--mdh-muted);
+}
+#empty .mdh-store {
+    padding: 0 4px;
+}
+#empty .mdh-store-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--mdh-muted);
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+}
+#empty .mdh-store-bar {
+    height: 4px;
+    background: var(--mdh-line);
+    border-radius: 2px;
+    overflow: hidden;
+}
+#empty .mdh-store-bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--mdh-accent);
+    transition: width .25s ease;
+}
+
+@media (max-width: 900px) {
+    body:not(.hasfiles) #stage {
+        overflow-y: auto;
+    }
+    #empty {
+        height: auto;
+        min-height: 100%;
+        overflow: visible;
+    }
+    #empty .mdh-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 100%;
+    }
+    #empty .mdh-side {
+        border-left: 0;
+        border-top: 1px solid var(--mdh-line);
+        overflow: visible;
+    }
+}
+@media (max-width: 640px) {
+    #empty .mdh-cats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Folder open / import progress notification (matches dark & light themes) */
+#mdh-imp {
+    position: fixed;
+    top: 68px;
+    left: 50%;
+    z-index: 9999;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    background: var(--mdh-panel);
+    color: var(--mdh-text);
+    border: 1px solid var(--mdh-line);
+    border-left: 3px solid var(--c, var(--mdh-accent));
+    border-radius: 0;
+    padding: 12px 14px 13px;
+    box-shadow: 0 14px 36px -10px rgba(0, 0, 0, .5);
+    font: 13.5px/1.4 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+}
+#mdh-imp.on {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+#mdh-imp .mdh-imp-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+#mdh-imp .mdh-imp-ico {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: var(--c, var(--mdh-accent));
+    background: color-mix(in srgb, var(--c, var(--mdh-accent)) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c, var(--mdh-accent)) 26%, transparent);
+}
+#mdh-imp .mdh-imp-ico svg {
+    width: 14px;
+    height: 14px;
+}
+#mdh-imp .mdh-imp-txt {
+    min-width: 0;
+    flex: 1;
+}
+#mdh-imp .mdh-imp-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--mdh-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#mdh-imp .mdh-imp-sub {
+    font-size: 12px;
+    color: var(--mdh-muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+#mdh-imp .mdh-imp-x {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--mdh-muted);
+    font: 500 16px/1 system-ui, sans-serif;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+#mdh-imp .mdh-imp-x:hover {
+    color: var(--mdh-text);
+}
+#mdh-imp .mdh-imp-bar {
+    height: 3px;
+    margin-top: 10px;
+    background: var(--mdh-line);
+    overflow: hidden;
+    position: relative;
+}
+#mdh-imp .mdh-imp-bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--c, var(--mdh-accent));
+    transition: width .16s ease;
+}
+#mdh-imp .mdh-imp-bar.ind i {
+    width: 38%;
+    position: absolute;
+    left: 0;
+    animation: mdhImpSlide 1.15s ease-in-out infinite;
+}
+@keyframes mdhImpSlide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(280%); }
+}

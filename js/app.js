@@ -721,12 +721,86 @@
                 {
                     id: 'forest', n: 'Forest', sw: '#0d1f19', ac: '#10b981',
                     ic: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="M10 2.6L5.6 8.6h2.2L4.4 13.8h11.2l-3.4-5.2h2.2L10 2.6z" fill="#10b981" fill-opacity=".28" stroke="#10b981" stroke-width="1.35" stroke-linejoin="round"/><path d="M10 13.8v3.6M8.2 17.4h3.6" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/></svg>'
+                },
+                {
+                    id: 'custom', n: 'Custom Theme', sw: '#181826', ac: '#ec4899',
+                    ic: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 0 15h1.2a1.8 1.8 0 0 0 1.3-3.1 1.5 1.5 0 0 1 1.1-2.5h1.2A2.7 2.7 0 0 0 17.5 9.2C17.5 5.4 14.1 2.5 10 2.5z" fill="#ec4899" fill-opacity=".22" stroke="#ec4899" stroke-width="1.35"/><circle cx="6.8" cy="8.5" r="1" fill="#f59e0b"/><circle cx="10" cy="6.4" r="1" fill="#10b981"/><circle cx="13.2" cy="8.2" r="1" fill="#38bdf8"/></svg>'
                 }
             ];
+            var CTHEME_KEY = 'md_custom_theme_v1';
+            var CTHEME_DEF = {
+                mode: 'dark',
+                bg: '#0f111a',
+                panel: '#161926',
+                card: '#1d2233',
+                accent: '#ec4899',
+                icoAcc: '#f472b6',
+                ink: '#f1f5f9',
+                mute: '#94a3b8',
+                line: '#2a3147'
+            };
+            function loadCustomTheme() {
+                var o = Object.assign({}, CTHEME_DEF);
+                try {
+                    var raw = JSON.parse(localStorage.getItem(CTHEME_KEY) || '{}');
+                    if (raw && typeof raw === 'object') Object.keys(o).forEach(function (k) { if (typeof raw[k] === 'string' && raw[k]) o[k] = raw[k]; });
+                } catch (e) { }
+                return o;
+            }
+            function hexToRgba(hex, a) {
+                var h = String(hex || '#3b82f6').replace('#', '');
+                if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+                var n = parseInt(h, 16);
+                if (isNaN(n)) return 'rgba(59,130,246,' + a + ')';
+                return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+            }
+            function applyCustomThemeCss(cfg) {
+                var c = cfg || loadCustomTheme();
+                var st = $('md-custom-theme-css');
+                if (!st) { st = document.createElement('style'); st.id = 'md-custom-theme-css'; document.head.appendChild(st); }
+                var isDark = c.mode !== 'light';
+                var soft = hexToRgba(c.accent, isDark ? 0.16 : 0.12);
+                var icoSoft = hexToRgba(c.icoAcc, isDark ? 0.22 : 0.16);
+                var icoInk = isDark ? c.ink : c.mute;
+                st.textContent =
+                    ':root[data-theme="custom"]{' +
+                        '--bg:' + c.bg + ';--panel:' + c.panel + ';--card:' + c.card + ';--soft:' + soft + ';' +
+                        '--line:' + c.line + ';--ink:' + c.ink + ';--mute:' + c.mute + ';' +
+                        '--accent:' + c.accent + ';--accent-ink:#ffffff;' +
+                        '--ico-acc:' + c.icoAcc + ';--ico-acc-soft:' + icoSoft + ';--ico-ink:' + icoInk + ';' +
+                        '--mdh-bg:' + c.bg + ';--mdh-panel:' + c.panel + ';--mdh-card:' + c.card + ';' +
+                        '--mdh-hover:' + hexToRgba(c.ink, isDark ? 0.06 : 0.05) + ';--mdh-line:' + c.line + ';' +
+                        '--mdh-text:' + c.ink + ';--mdh-muted:' + c.mute + ';--mdh-accent:' + c.accent + ';--mdh-glow:' + soft + ';' +
+                        'color-scheme:' + (isDark ? 'dark' : 'light') + ';' +
+                    '}' +
+                    (isDark ? ':root[data-theme="custom"] :is(#doctools,#pdftools,#pptools) .rpane svg :is([stroke="#555" i],[stroke="#555555" i],[stroke="#444" i],[stroke="#444444" i],[stroke="#333" i],[stroke="#333333" i],[stroke="#666" i],[stroke="#666666" i],[stroke="#475569" i],[stroke="#334155" i],[stroke="#374151" i]){stroke:var(--ico-ink)!important}' : '');
+            }
+            window.__mdCustomTheme = {
+                get: loadCustomTheme,
+                save: function (cfg) {
+                    try { localStorage.setItem(CTHEME_KEY, JSON.stringify(cfg)); } catch (e) { }
+                    applyCustomThemeCss(cfg);
+                },
+                apply: function (cfg) {
+                    if (cfg) { try { localStorage.setItem(CTHEME_KEY, JSON.stringify(cfg)); } catch (e) { } }
+                    applyCustomThemeCss(cfg);
+                    setAppTheme('custom');
+                },
+                reset: function () {
+                    var def = Object.assign({}, CTHEME_DEF);
+                    try { localStorage.setItem(CTHEME_KEY, JSON.stringify(def)); } catch (e) { }
+                    applyCustomThemeCss(def);
+                    return def;
+                }
+            };
+            if (store('theme') === 'custom') applyCustomThemeCss();
             function setAppTheme(v) {
                 var r = document.documentElement;
                 if (!v || v === 'auto') { delete r.dataset.theme; store('theme', ''); }
-                else { r.dataset.theme = v; store('theme', v); }
+                else {
+                    if (v === 'custom') applyCustomThemeCss();
+                    r.dataset.theme = v; store('theme', v);
+                }
             }
             function openThemePicker(anchor) {
                 var old = $('md-themepop');
@@ -766,26 +840,95 @@
             window.__openThemePicker = openThemePicker;
             $('theme').onclick = function () { openThemePicker(this); };
 
-            /* drag and drop, including folders */
+            /* drag and drop, including folders + direct photo insertion into DOCX / PDF / PPTX */
             var dropOv = document.createElement('div'); dropOv.id = 'dropov';
-            dropOv.innerHTML = '<div class="dics">' +
-                '<svg class="d1" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="15.5" cy="9.5" r="1.6"/><path d="M3.5 16.5l5-5 4 4 3-3 5 4.5"/></svg>' +
-                '<svg class="d2" viewBox="0 0 24 24"><path d="M9 3h6l4 4v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v4h4"/><path d="M7 7H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1"/></svg>' +
-                '<svg class="d3" viewBox="0 0 24 24"><path d="M3 6.5A2 2 0 0 1 5 4.5h4.2l2 2.2H19a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' +
-                '</div><div class="dtxt">Drop files here</div>';
+            dropOv.innerHTML =
+                '<div class="dcard">' +
+                    '<div class="dics">' +
+                        '<svg class="d1" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><circle cx="15.5" cy="9.5" r="1.6"/><path d="M3.5 16.5l5-5 4 4 3-3 5 4.5"/></svg>' +
+                        '<svg class="d2" viewBox="0 0 24 24"><path d="M9 3h6l4 4v10H7V5z"/><path d="M15 3v4h4"/><path d="M12 10v6M9 13l3-3 3 3"/></svg>' +
+                        '<svg class="d3" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10v10.5H3z"/></svg>' +
+                    '</div>' +
+                    '<div class="dtxt" id="dropov-t">Drop files here</div>' +
+                    '<div class="dsub" id="dropov-s">Photos, videos, Word, PowerPoint, PDF &amp; folders</div>' +
+                '</div>';
             document.body.appendChild(dropOv);
             (function () {
                 var ds = document.createElement('style');
-                ds.textContent = '#dropov{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(18,20,26,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:none}' +
-                    '#dropov.on{display:flex}#dropov .dics{display:flex;align-items:flex-end;gap:16px}' +
-                    '#dropov .dics svg{width:46px;height:46px;fill:none;stroke:#4f8cff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}' +
-                    '#dropov .dics .d1{transform:rotate(-10deg) translateY(4px)}#dropov .dics .d2{width:50px;height:50px;transform:translateY(-8px)}#dropov .dics .d3{transform:rotate(10deg) translateY(4px)}' +
-                    '#dropov .dtxt{font:500 22px/1.2 "Segoe UI",system-ui,sans-serif;color:#7ea8ff;letter-spacing:.2px}';
+                ds.textContent =
+                    '@keyframes mdDropFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}' +
+                    '@keyframes mdDropPop{0%{opacity:0;transform:scale(.84) translateY(10px);filter:blur(4px)}65%{opacity:1;transform:scale(1.03) translateY(-2px);filter:blur(0)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}' +
+                    '.md-drop-in{animation:mdDropPop .38s cubic-bezier(.22,1,.36,1) both!important}' +
+                    '#dropov{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg,#0f111a) 72%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s cubic-bezier(.22,1,.36,1),visibility .2s}' +
+                    '#dropov.on{opacity:1;visibility:visible}' +
+                    '#dropov .dcard{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 48px;border:1.5px dashed var(--accent,#4f8cff);border-radius:6px;background:color-mix(in srgb,var(--panel,#161926) 90%,transparent);box-shadow:0 24px 60px rgba(0,0,0,.42),0 0 0 8px color-mix(in srgb,var(--accent,#4f8cff) 10%,transparent);transform:scale(.92) translateY(10px);transition:transform .24s cubic-bezier(.22,1,.36,1)}' +
+                    '#dropov.on .dcard{transform:scale(1) translateY(0)}' +
+                    '#dropov .dics{display:flex;align-items:flex-end;gap:16px}' +
+                    '#dropov .dics svg{width:42px;height:42px;fill:none;stroke:var(--ico-acc,var(--accent,#4f8cff));stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}' +
+                    '#dropov .dics .d1{transform:rotate(-10deg) translateY(4px);animation:mdDropFloat 2.4s ease-in-out infinite}' +
+                    '#dropov .dics .d2{width:48px;height:48px;animation:mdDropFloat 2.4s ease-in-out .2s infinite}' +
+                    '#dropov .dics .d3{transform:rotate(10deg) translateY(4px);animation:mdDropFloat 2.4s ease-in-out .4s infinite}' +
+                    '#dropov .dtxt{font:700 20px/1.2 "Instrument Sans",system-ui,sans-serif;color:var(--ink,#f1f5f9);letter-spacing:-.01em}' +
+                    '#dropov .dsub{font:500 13px/1.3 "Instrument Sans",system-ui,sans-serif;color:var(--mute,#94a3b8)}';
                 document.head.appendChild(ds);
             })();
+            function getActiveViewerPageInfo() {
+                var inDocsV = !!(docCur && (docOpen || ($('docs') && !$('docs').hidden)));
+                if (!inDocsV) return null;
+                if (docCur.kind === 'pptx') {
+                    var sIdx = (docCur.pp && typeof docCur.pp.cur === 'number') ? docCur.pp.cur : 0;
+                    return { kind: 'pptx', num: sIdx + 1, label: 'Slide ' + (sIdx + 1) };
+                }
+                if (docCur.kind === 'pdf') {
+                    var pb = $('pdfpages');
+                    var pgs = pb ? [].slice.call(pb.querySelectorAll('.pdfp, .page')) : [];
+                    var bestI = 0, bestD = 1e9, cy = window.innerHeight / 2;
+                    pgs.forEach(function (pg, i) {
+                        var r = pg.getBoundingClientRect();
+                        var d = Math.abs((r.top + r.bottom) / 2 - cy);
+                        if (d < bestD) { bestD = d; bestI = i; }
+                    });
+                    return { kind: 'pdf', num: bestI + 1, el: pgs[bestI] || null, label: 'Page ' + (bestI + 1) };
+                }
+                // DOCX
+                var sc = $('docscroll');
+                var cy2 = sc ? (sc.getBoundingClientRect().top + sc.clientHeight / 2) : (window.innerHeight / 2);
+                var docPgs = [].slice.call(document.querySelectorAll('#vwsp .pgbox, #docfaith section.docx, #docfaith .docx-wrapper > section'));
+                if (docPgs.length) {
+                    var bI = 0, bD = 1e9;
+                    docPgs.forEach(function (pg, i) {
+                        var r = pg.getBoundingClientRect();
+                        if (r.height < 10) return;
+                        var d = Math.abs((r.top + r.bottom) / 2 - cy2);
+                        if (d < bD) { bD = d; bI = i; }
+                    });
+                    return { kind: 'docx', num: bI + 1, el: docPgs[bI] || null, label: 'Page ' + (bI + 1) };
+                }
+                return { kind: 'docx', num: 1, el: ($('docfaith') && !$('docfaith').hidden) ? $('docfaith') : $('docpage'), label: 'Page 1' };
+            }
+            function updateDropOverlayText(e) {
+                var tEl = $('dropov-t'), sEl = $('dropov-s');
+                if (!tEl || !sEl) return;
+                var info = getActiveViewerPageInfo();
+                var items = e && e.dataTransfer && e.dataTransfer.items;
+                var looksImg = false;
+                if (items && items.length) {
+                    looksImg = true;
+                    for (var i = 0; i < items.length; i++) {
+                        if (items[i].kind === 'file' && items[i].type && !/^image\//i.test(items[i].type)) { looksImg = false; break; }
+                    }
+                }
+                if (info && looksImg) {
+                    tEl.textContent = 'Drop photo onto ' + info.label;
+                    sEl.textContent = 'Inserts directly into your current ' + (info.kind === 'pptx' ? 'slide' : 'page');
+                } else {
+                    tEl.textContent = 'Drop files here';
+                    sEl.textContent = 'Photos, videos, Word, PowerPoint, PDF & folders';
+                }
+            }
             var dropDepth = 0;
             function fileDrag(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0 }
-            window.addEventListener('dragenter', function (e) { if (!fileDrag(e)) return; e.preventDefault(); dropDepth++; dropOv.classList.add('on') });
+            window.addEventListener('dragenter', function (e) { if (!fileDrag(e)) return; e.preventDefault(); dropDepth++; updateDropOverlayText(e); dropOv.classList.add('on') });
             window.addEventListener('dragover', function (e) { if (!fileDrag(e)) return; e.preventDefault(); dropOv.classList.add('on') });
             window.addEventListener('dragleave', function (e) { if (!fileDrag(e)) return; dropDepth = Math.max(0, dropDepth - 1); if (dropDepth === 0 || !e.relatedTarget) { dropDepth = 0; dropOv.classList.remove('on') } });
             window.addEventListener('drop', function (e) { dropDepth = 0; dropOv.classList.remove('on'); if (fileDrag(e)) e.preventDefault() });
@@ -803,13 +946,120 @@
                     Promise.all(entries.map(walk)).then(function (a) { var got = [].concat.apply([], a); routeDrop(got.length ? got : fl) }, function () { routeDrop(fl) });
                 } else routeDrop(fl);
             });
-            /* smart drop: pictures open the Photos list, videos the Videos list, Word / PDF / text files open Documents */
+            function readPhotoDataUrl(file) {
+                return new Promise(function (res, rej) {
+                    var fr = new FileReader();
+                    fr.onload = function () {
+                        var im = new Image();
+                        im.onload = function () { res({ url: fr.result, w: im.naturalWidth || 400, h: im.naturalHeight || 300 }); };
+                        im.onerror = function () { res({ url: fr.result, w: 360, h: 240 }); };
+                        im.src = fr.result;
+                    };
+                    fr.onerror = rej;
+                    fr.readAsDataURL(file);
+                });
+            }
+            async function insertDroppedPhotosIntoViewer(photos) {
+                var info = getActiveViewerPageInfo();
+                if (!info) return false;
+                if (info.kind === 'pptx' && window.__ppFileApi && typeof window.__ppFileApi.addPicture === 'function') {
+                    for (var i = 0; i < photos.length; i++) {
+                        await window.__ppFileApi.addPicture(photos[i]);
+                    }
+                    setTimeout(function () {
+                        var sl = $('ppslide');
+                        var imgs = sl ? sl.querySelectorAll('.ppsh .ppimg, .ppsh img') : [];
+                        var last = imgs[imgs.length - 1];
+                        var sh = last && last.closest('.ppsh');
+                        if (sh) { sh.classList.add('md-drop-in'); setTimeout(function () { sh.classList.remove('md-drop-in'); }, 450); }
+                    }, 60);
+                    toast('Inserted ' + photos.length + (photos.length === 1 ? ' photo' : ' photos') + ' onto ' + info.label);
+                    return true;
+                }
+                if (info.kind === 'pdf' && typeof window.pdfBridgeInsertImg === 'function') {
+                    for (var j = 0; j < photos.length; j++) {
+                        var pData = await readPhotoDataUrl(photos[j]);
+                        var maxW = 340, sc = pData.w > maxW ? (maxW / pData.w) : 1;
+                        window.pdfBridgeInsertImg(pData.url, Math.round(pData.w * sc), Math.round(pData.h * sc), { alt: photos[j].name || 'Image' }, function (el) {
+                            if (el) { el.classList.add('md-drop-in'); setTimeout(function () { el.classList.remove('md-drop-in'); }, 450); }
+                        });
+                    }
+                    toast('Inserted ' + photos.length + (photos.length === 1 ? ' photo' : ' photos') + ' onto ' + info.label);
+                    return true;
+                }
+                if (info.kind === 'docx') {
+                    var targetHost = info.el || (($('docfaith') && !$('docfaith').hidden) ? $('docfaith') : $('docpage'));
+                    if (!targetHost) return false;
+                    var inner = targetHost.querySelector && (targetHost.querySelector('.pgbody, .pgdom, article') || targetHost);
+                    var isDocPage = (inner === $('docpage') || ($('docpage') && $('docpage').contains(inner)));
+                    var gLy = (typeof lyGet === 'function') ? lyGet() : { w: 8.5, h: 11, m: 1 };
+                    var phPx = Math.round((gLy.h || 11) * 96);
+                    var mPx = Math.round((gLy.m || 1) * 96);
+                    var maxW = Math.min(480, Math.max(220, Math.round((gLy.w || 8.5) * 96) - mPx * 2 - 16));
+                    var maxH = Math.max(240, phPx - mPx * 2 - 48);
+                    var lastImg = null;
+                    for (var k = 0; k < photos.length; k++) {
+                        var dData = await readPhotoDataUrl(photos[k]);
+                        var sc2 = Math.min(1, maxW / Math.max(1, dData.w), maxH / Math.max(1, dData.h));
+                        var wOut = Math.max(24, Math.round(dData.w * sc2));
+                        var hOut = Math.max(24, Math.round(dData.h * sc2));
+                        var imEl = document.createElement('img');
+                        imEl.src = dData.url;
+                        imEl.alt = photos[k].name || 'Image';
+                        imEl.width = wOut;
+                        imEl.height = hOut;
+                        imEl.style.maxWidth = '100%';
+                        imEl.style.height = 'auto';
+                        imEl.style.display = 'inline-block';
+                        imEl.className = 'md-drop-in';
+                        var pWrap = document.createElement('p');
+                        pWrap.style.margin = '0 0 10px';
+                        pWrap.appendChild(imEl);
+                        inner.appendChild(pWrap);
+                        // If this photo overflows the current page's printable area, transfer it cleanly to the next page!
+                        if (isDocPage) {
+                            var topY = pWrap.offsetTop;
+                            var curPgIdx = Math.floor(topY / phPx);
+                            var pgContentBottom = (curPgIdx + 1) * phPx - mPx;
+                            var pgContentTop = curPgIdx * phPx + mPx;
+                            if (topY > pgContentTop + 16 && (topY + hOut + 10) > pgContentBottom) {
+                                var brk = document.createElement('div');
+                                brk.className = 'pbrk';
+                                brk.setAttribute('style', 'break-after:page;page-break-after:always;border-top:0;margin:0;height:0');
+                                inner.insertBefore(brk, pWrap);
+                                if (typeof window.__pgFit === 'function') window.__pgFit(false);
+                            }
+                        }
+                        lastImg = imEl;
+                        (function (node) {
+                            setTimeout(function () { node.classList.remove('md-drop-in'); }, 440);
+                        })(imEl);
+                    }
+                    if (typeof window.__pgFit === 'function') window.__pgFit(true);
+                    if (typeof window.pgRailNow === 'function') window.pgRailNow();
+                    if (lastImg) {
+                        try { lastImg.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+                        setTimeout(function () { if (typeof imgSelect === 'function') try { imgSelect(lastImg); } catch (e) { } }, 440);
+                    }
+                    if (typeof markDirty === 'function') markDirty();
+                    var pgTotal = isDocPage ? Math.max(1, Math.round((parseFloat($('docpage').style.minHeight) || phPx) / phPx)) : info.num;
+                    toast('Inserted ' + photos.length + (photos.length === 1 ? ' photo' : ' photos') + (pgTotal > info.num ? (' (auto-flowed to Page ' + pgTotal + ')') : (' onto ' + info.label)));
+                    return true;
+                }
+                return false;
+            }
+            /* smart drop: photos dropped onto an open DOCX/PDF/PPTX insert on the current page; otherwise route to Photos/Videos/Documents */
             function routeDrop(list) {
                 var all = Array.prototype.slice.call(list), DR = /\.(docx|doc|odt|rtf|pdf|pptx|odp|ppt|xlsx|ods|xls|csv|txt|md)$/i,
                     dd = all.filter(function (f) { return DR.test(f.name) && !/^~\$/.test(f.name) }),
                     ph = all.filter(function (f) { return dd.indexOf(f) < 0 && isPhoto(f) }), vd = all.filter(function (f) { return dd.indexOf(f) < 0 && isVideo(f) }),
                     md = ph.concat(vd);
                 if (!dd.length && !md.length) { if (all.length) toast('Mediadesk can’t open ' + all.slice(0, 2).map(function (f) { return f.name }).join(', ') + (all.length > 2 ? '…' : '') + '. It handles photos, videos, Word, PDF, PowerPoint, Excel and text files.'); return }
+                /* If user is inside DOCX / PDF / PPTX and drops photo(s), insert directly onto the current page/slide! */
+                if (docCur && (docOpen || ($('docs') && !$('docs').hidden)) && ph.length && !dd.length && !vd.length) {
+                    insertDroppedPhotosIntoViewer(ph);
+                    return;
+                }
                 var docsFirst = dd.length >= md.length;
                 if (docsFirst) {
                     var n = addDocs(dd, true, false); if (!n) { var ex = docs.filter(function (x) { return x.name === dd[0].name && x.file.size === dd[0].size })[0]; if (ex) docSelect(ex) }
@@ -34398,10 +34648,10 @@ var sc = $('docscroll'), VB = {}, V = {
     (function () {
         var fst = document.createElement('style');
         fst.textContent = [
-            '#doctools .rtabs>button.fbs-tab,#pptools .rtabs>button.fbs-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;color:var(--mute);border-radius:0;padding:8px 16px;font-weight:600;border:0}',
-            '#doctools .rtabs>button.fbs-tab:hover,#pptools .rtabs>button.fbs-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent)}',
-            '#doctools .rtabs>button.fbs-tab.on,#doctools .rtabs>button.fbs-tab:active,#pptools .rtabs>button.fbs-tab.on,#pptools .rtabs>button.fbs-tab:active{color:var(--ink);background:var(--card)}',
-            '#doctools .rtabs>button.fbs-tab svg,#pptools .rtabs>button.fbs-tab svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}',
+            '#doctools .rtabs>button.fbs-tab,#pptools .rtabs>button.fbs-tab,#pdftools .rtabs>button.fbs-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;color:var(--mute);border-radius:0;padding:8px 16px;font-weight:600;border:0}',
+            '#doctools .rtabs>button.fbs-tab:hover,#pptools .rtabs>button.fbs-tab:hover,#pdftools .rtabs>button.fbs-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--card) 60%,transparent)}',
+            '#doctools .rtabs>button.fbs-tab.on,#doctools .rtabs>button.fbs-tab:active,#pptools .rtabs>button.fbs-tab.on,#pptools .rtabs>button.fbs-tab:active,#pdftools .rtabs>button.fbs-tab.on,#pdftools .rtabs>button.fbs-tab:active{color:var(--ink);background:var(--card)}',
+            '#doctools .rtabs>button.fbs-tab svg,#pptools .rtabs>button.fbs-tab svg,#pdftools .rtabs>button.fbs-tab svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}',
             '#filebs{position:fixed;inset:0;z-index:9750;display:flex;background:var(--mdh-bg,var(--bg));color:var(--mdh-text,var(--ink));font:14px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-20px);transition:opacity .22s cubic-bezier(.16,1,.3,1),transform .26s cubic-bezier(.16,1,.3,1),visibility 0s linear .26s}',
             '#filebs.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);transition:opacity .22s cubic-bezier(.16,1,.3,1),transform .26s cubic-bezier(.16,1,.3,1),visibility 0s linear 0s}',
             '#filebs *{box-sizing:border-box}',
@@ -34586,7 +34836,213 @@ var sc = $('docscroll'), VB = {}, V = {
             '#filebs .fbs-ddopt .fbs-di-ic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
             '#filebs .fbs-ddopt b{display:block;font-size:13px;font-weight:600;color:var(--mdh-text,var(--ink))}',
             '#filebs .fbs-ddopt small{display:block;font-size:11.5px;color:var(--mdh-muted,var(--mute));margin-top:2px;line-height:1.3}',
-            '#filebs .fbs-ddopt .fbs-ck{margin-left:auto;color:var(--mdh-accent,var(--accent));font-weight:700;font-size:14px;padding-top:2px}'
+            '#filebs .fbs-ddopt .fbs-ck{margin-left:auto;color:var(--mdh-accent,var(--accent));font-weight:700;font-size:14px;padding-top:2px}',
+            /* Activity History panel + 3-dot menus + jump highlight */
+            '#filebs .fbs-htop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}',
+            '#filebs .fbs-hsub{font-size:12.5px;color:var(--mdh-muted,var(--mute));margin-top:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+            '#filebs .fbs-hcnt{display:inline-flex;align-items:center;padding:2px 8px;border-radius:2px;background:var(--mdh-hover,var(--soft));color:var(--mdh-text,var(--ink));font-size:11.5px;font-weight:600}',
+            '#filebs .fbs-hctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+            '#filebs .fbs-hsearch{height:32px;width:220px;padding:0 10px 0 30px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-card,var(--card));color:var(--mdh-text,var(--ink));font:12.5px "Instrument Sans",system-ui,sans-serif;outline:none}',
+            '#filebs .fbs-hsearch:focus{border-color:var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-hsw{position:relative;display:inline-flex;align-items:center}',
+            '#filebs .fbs-hsw svg{position:absolute;left:9px;width:14px;height:14px;color:var(--mdh-muted,var(--mute));pointer-events:none}',
+            '#filebs .fbs-hpills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}',
+            '#filebs .fbs-hpill{height:28px;padding:0 11px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:transparent;color:var(--mdh-muted,var(--mute));font:600 12px "Instrument Sans",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background .12s,color .12s,border-color .12s}',
+            '#filebs .fbs-hpill:hover{background:var(--mdh-hover,var(--soft));color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-hpill.on{background:color-mix(in srgb,var(--mdh-accent,var(--accent)) 14%,transparent);border-color:var(--mdh-accent,var(--accent));color:var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-hpill i{font-style:normal;font-size:11px;opacity:.75}',
+            '#filebs .fbs-hselbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:12px;border:1px solid color-mix(in srgb,var(--mdh-accent,var(--accent)) 55%,var(--mdh-line,var(--line)));border-radius:2px;background:color-mix(in srgb,var(--mdh-accent,var(--accent)) 10%,var(--mdh-card,var(--card)));font:500 12.5px "Instrument Sans",system-ui,sans-serif}',
+            '#filebs .fbs-hselbar .h-cnt{font-weight:700;color:var(--mdh-text,var(--ink));margin-right:auto}',
+            '#filebs .fbs-hbtn{height:28px;padding:0 10px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-card,var(--card));color:var(--mdh-text,var(--ink));font:600 12px "Instrument Sans",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background .12s,border-color .12s}',
+            '#filebs .fbs-hbtn:hover:not(:disabled){background:var(--mdh-hover,var(--soft))}',
+            '#filebs .fbs-hbtn.danger{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12);color:#ef4444}',
+            '#filebs .fbs-hbtn.danger:hover:not(:disabled){background:#dc2626;border-color:#dc2626;color:#fff}',
+            '#filebs .fbs-hbtn:disabled{opacity:.4;cursor:default}',
+            '#filebs .fbs-hlist{position:relative;display:flex;flex-direction:column;gap:6px;padding-left:18px}',
+            '#filebs .fbs-hlist::before{content:"";position:absolute;left:6px;top:14px;bottom:14px;width:1.5px;background:var(--mdh-line,var(--line))}',
+            '#filebs .fbs-hcard{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--mdh-line,var(--line));border-radius:3px;background:var(--mdh-card,var(--card));color:var(--mdh-text,var(--ink));cursor:pointer;transition:border-color .14s,background .14s,transform .12s}',
+            '#filebs .fbs-hcard::before{content:"";position:absolute;left:-16px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--mdh-panel,var(--panel));border:2px solid var(--mdh-accent,var(--accent));box-sizing:border-box}',
+            '#filebs .fbs-hcard.is-del::before{border-color:#ef4444}',
+            '#filebs .fbs-hcard.is-edit::before{border-color:#f59e0b}',
+            '#filebs .fbs-hcard.is-undo::before{border-color:#64748b}',
+            '#filebs .fbs-hcard:hover{border-color:color-mix(in srgb,var(--mdh-accent,var(--accent)) 60%,var(--mdh-line,var(--line)));background:var(--mdh-hover,var(--soft))}',
+            '#filebs .fbs-hcard.sel{border-color:var(--mdh-accent,var(--accent));background:color-mix(in srgb,var(--mdh-accent,var(--accent)) 12%,var(--mdh-card,var(--card)))}',
+            '#filebs .fbs-hcard.is-gone{opacity:.78}',
+            '#filebs .fbs-hico{width:32px;height:32px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:color-mix(in srgb,var(--mdh-accent,var(--accent)) 14%,transparent);color:var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-hcard.is-del .fbs-hico{background:rgba(239,68,68,.13);color:#ef4444}',
+            '#filebs .fbs-hcard.is-edit .fbs-hico{background:rgba(245,158,11,.14);color:#d97706}',
+            '#filebs .fbs-hcard.is-undo .fbs-hico{background:rgba(100,116,139,.15);color:var(--mdh-muted,var(--mute))}',
+            '#filebs .fbs-hico svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}',
+            '#filebs .fbs-hbody{flex:1;min-width:0}',
+            '#filebs .fbs-htitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 13.5px/1.25 "Instrument Sans",system-ui,sans-serif;color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-hdet{font-size:12px;color:var(--mdh-muted,var(--mute));margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+            '#filebs .fbs-htag{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:2px;font:600 10.5px/1.4 "Instrument Sans",system-ui,sans-serif;letter-spacing:.01em}',
+            '#filebs .fbs-htag.gone{background:rgba(239,68,68,.14);color:#ef4444;border:1px solid rgba(239,68,68,.28)}',
+            '#filebs .fbs-htag.live{background:color-mix(in srgb,var(--mdh-accent,var(--accent)) 12%,transparent);color:var(--mdh-accent,var(--accent));border:1px solid color-mix(in srgb,var(--mdh-accent,var(--accent)) 28%,transparent)}',
+            '#filebs .fbs-htag.restored{background:rgba(16,185,129,.14);color:#10b981;border:1px solid rgba(16,185,129,.3)}',
+            '#filebs .fbs-hmeta{display:flex;align-items:center;gap:10px;flex:none}',
+            '#filebs .fbs-htime{font-size:11.5px;color:var(--mdh-muted,var(--mute));white-space:nowrap;text-align:right}',
+            '#filebs .fbs-hdots{width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--mdh-muted,var(--mute));display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;transition:background .1s,color .1s,border-color .1s}',
+            '#filebs .fbs-hdots:hover,#filebs .fbs-hdots.open{background:var(--mdh-hover,var(--soft));border-color:var(--mdh-line,var(--line));color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-hchk{width:15px;height:15px;margin:0;accent-color:var(--mdh-accent,var(--accent));cursor:pointer;flex:none}',
+            '#filebs .fbs-hpop{position:fixed;z-index:10050;min-width:178px;padding:4px 0;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));border:1px solid var(--mdh-line,var(--line));border-radius:2px;box-shadow:0 12px 30px rgba(0,0,0,.38);font:500 12.5px/1.25 "Instrument Sans",system-ui,sans-serif;animation:fbsFade .12s ease-out}',
+            '#filebs .fbs-hpop button{display:flex;align-items:center;gap:9px;width:100%;padding:7px 12px;border:0;border-radius:0;background:transparent;color:var(--mdh-text,var(--ink));font:inherit;text-align:left;cursor:pointer;transition:background .1s}',
+            '#filebs .fbs-hpop button:hover{background:var(--mdh-hover,var(--soft))}',
+            '#filebs .fbs-hpop button.danger{color:#ef4444}',
+            '#filebs .fbs-hpop button.danger:hover{background:rgba(239,68,68,.13)}',
+            '#filebs .fbs-hpop hr{border:0;border-top:1px solid var(--mdh-line,var(--line));margin:3px 0}',
+            '@keyframes mdHistPing{0%{outline:3px solid var(--accent,#3b82f6);outline-offset:4px;box-shadow:0 0 0 6px color-mix(in srgb,var(--accent,#3b82f6) 28%,transparent)}70%{outline:3px solid var(--accent,#3b82f6);outline-offset:2px;box-shadow:0 0 0 10px transparent}100%{outline:0 solid transparent;outline-offset:0;box-shadow:none}}',
+            '.md-hist-ping{animation:mdHistPing 1.6s cubic-bezier(.16,1,.3,1)!important}',
+            /* Upgraded 2-column Settings layout & Office-grade preference cards */
+            '#filebs .fbs-main:has(.fbs-setlayout){overflow:hidden;display:flex;flex-direction:column}',
+            '#filebs .fbs-pane:has(.fbs-setlayout){display:flex;flex-direction:column;flex:1;min-height:0;width:100%;overflow:hidden}',
+            '#filebs .fbs-setlayout{display:flex;gap:24px;align-items:stretch;flex:1;min-height:0;overflow:hidden}',
+            '#filebs .fbs-setnav.fbs-settabs{width:232px;flex:none;align-self:flex-start;display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;padding:10px 0;border:1px solid var(--mdh-line,var(--line));border-radius:0;background:var(--mdh-card,var(--card));max-height:100%;overflow-y:auto;overflow-x:hidden;box-sizing:border-box}',
+            '#filebs .fbs-setnav-grp{font:700 10.5px/1 "Instrument Sans",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mdh-muted,var(--mute));text-align:left;padding:13px 16px 6px;margin-top:6px;border-top:1px solid color-mix(in srgb,var(--mdh-line,var(--line)) 65%,transparent)}',
+            '#filebs .fbs-setnav-grp:first-child{margin-top:0;padding-top:4px;border-top:0}',
+            '#filebs .fbs-setnav .fbs-stab{position:relative;width:100%;box-sizing:border-box;justify-content:flex-start;text-align:left;padding:9px 16px;border:0;border-radius:0;background:transparent;color:var(--mdh-text,var(--ink));font:500 13px/1.25 "Instrument Sans",system-ui,sans-serif;gap:11px;transition:background .12s,color .12s}',
+            '#filebs .fbs-setnav .fbs-stab:hover{background:var(--mdh-hover,var(--soft));color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-setnav .fbs-stab.on{background:var(--mdh-glow,rgba(76,95,224,.14));color:var(--mdh-accent,var(--accent));font-weight:600;box-shadow:inset 3px 0 0 var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-setnav .fbs-stab.on::after{display:none}',
+            '#filebs .fbs-setnav .fbs-stab svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;opacity:.85}',
+            '#filebs .fbs-setnav .fbs-stab.on svg{opacity:1}',
+            '#filebs .fbs-setbody{flex:1;min-width:0;min-height:0;overflow-y:auto;padding-right:6px;padding-bottom:28px;display:flex;flex-direction:column;gap:16px}',
+            '#filebs #fbs-oprefs{display:flex;flex-direction:column;gap:16px}',
+            '#filebs #fbs-oprefs[hidden]{display:none!important}',
+            '#filebs .fbs-psec{background:var(--mdh-card,var(--card));border:1px solid var(--mdh-line,var(--line));border-radius:4px;padding:18px 20px;display:flex;flex-direction:column;gap:0}',
+            '#filebs .fbs-psec-hd{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--mdh-line,var(--line))}',
+            '#filebs .fbs-psec-hd svg{width:16px;height:16px;color:var(--mdh-accent,var(--accent));stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}',
+            '#filebs .fbs-psec-hd h3{margin:0;font:700 14.5px/1.2 "Instrument Sans",system-ui,sans-serif;color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-psec-hd small{margin-left:auto;font-size:11.5px;color:var(--mdh-muted,var(--mute));font-weight:500}',
+            '#filebs .fbs-prow{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--mdh-line,var(--line)) 42%,transparent)}',
+            '#filebs .fbs-psec-hd + .fbs-prow{border-top:0}',
+            '#filebs .fbs-prow-tx{flex:1;min-width:0}',
+            '#filebs .fbs-prow-tx b{display:block;font:600 13px/1.3 "Instrument Sans",system-ui,sans-serif;color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-prow-tx small{display:block;font-size:12px;line-height:1.35;color:var(--mdh-muted,var(--mute));margin-top:2px}',
+            '#filebs .fbs-ptog{position:relative;width:38px;height:20px;flex:none;display:inline-block;cursor:pointer}',
+            '#filebs .fbs-ptog input{opacity:0;width:0;height:0;position:absolute}',
+            '#filebs .fbs-ptog i{position:absolute;inset:0;border-radius:20px;background:color-mix(in srgb,var(--mdh-muted,var(--mute)) 35%,transparent);border:1px solid var(--mdh-line,var(--line));transition:background .15s,border-color .15s}',
+            '#filebs .fbs-ptog i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .16s cubic-bezier(.22,1,.36,1)}',
+            '#filebs .fbs-ptog input:checked+i{background:var(--mdh-accent,var(--accent));border-color:var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-ptog input:checked+i::after{transform:translateX(18px)}',
+            '#filebs .fbs-pinp,#filebs .fbs-psel{height:30px;padding:0 10px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));font:500 12.5px "Instrument Sans",system-ui,sans-serif;outline:none;box-sizing:border-box}',
+            '#filebs .fbs-pinp:focus,#filebs .fbs-psel:focus{border-color:var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-pselw{position:relative;display:inline-flex;align-items:center}',
+            '#filebs .fbs-psel{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;min-width:170px}',
+            '#filebs .fbs-pselw svg{position:absolute;right:9px;width:10px;height:6px;pointer-events:none;color:var(--mdh-muted,var(--mute));stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}',
+            '#filebs .fbs-pbtn{height:30px;padding:0 12px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));font:600 12.5px "Instrument Sans",system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background .12s,border-color .12s}',
+            '#filebs .fbs-pbtn:hover{background:var(--mdh-hover,var(--soft));border-color:var(--mdh-accent,var(--accent))}',
+            '#filebs .fbs-pbtn.pri{background:var(--mdh-accent,var(--accent));border-color:var(--mdh-accent,var(--accent));color:#fff}',
+            '#filebs .fbs-pbtn.danger{border-color:rgba(239,68,68,.5);color:#ef4444}',
+            '#filebs .fbs-pbtn.danger:hover{background:#dc2626;border-color:#dc2626;color:#fff}',
+            '#filebs .fbs-dict-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}',
+            '#filebs .fbs-dict-tag{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-panel,var(--panel));font-size:12px;color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-dict-tag button{border:0;background:none;color:var(--mdh-muted,var(--mute));cursor:pointer;padding:0;font-size:13px;line-height:1}',
+            '#filebs .fbs-dict-tag button:hover{color:#ef4444}',
+            '#filebs .fbs-cr-list{display:flex;flex-direction:column;gap:4px}',
+            '#filebs .fbs-cr-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-panel,var(--panel));font-size:13px}',
+            '#filebs .fbs-cr-row label{flex:1;display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:500}',
+            '#filebs .fbs-cr-row input[type="checkbox"]{width:15px;height:15px;accent-color:var(--mdh-accent,var(--accent));cursor:pointer;margin:0}',
+            '#filebs .fbs-cr-row .cr-mv{width:24px;height:24px;padding:0;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:transparent;color:var(--mdh-muted,var(--mute));display:inline-flex;align-items:center;justify-content:center;cursor:pointer}',
+            '#filebs .fbs-cr-row .cr-mv:hover:not(:disabled){background:var(--mdh-hover,var(--soft));color:var(--mdh-text,var(--ink))}',
+            '#filebs .fbs-cr-row .cr-mv:disabled{opacity:.3;cursor:default}',
+            /* Dual-pane Quick Access Toolbar picker & live #pp-qat bar */
+            '#filebs .fbs-qat-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}',
+            '#filebs .fbs-qat-box{border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-panel,var(--panel));height:240px;overflow-y:auto;padding:4px;display:flex;flex-direction:column;gap:2px}',
+            '#filebs .fbs-qat-item{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--mdh-text,var(--ink));font:500 12.5px/1.2 "Instrument Sans",system-ui,sans-serif;text-align:left;cursor:pointer}',
+            '#filebs .fbs-qat-item:hover{background:var(--mdh-hover,var(--soft))}',
+            '#filebs .fbs-qat-item.sel{background:color-mix(in srgb,var(--mdh-accent,var(--accent)) 16%,transparent);border-color:color-mix(in srgb,var(--mdh-accent,var(--accent)) 55%,transparent);color:var(--mdh-accent,var(--accent));font-weight:600}',
+            '#filebs .fbs-qat-item svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}',
+            '#filebs .fbs-qat-mid{display:flex;flex-direction:column;justify-content:center;gap:8px}',
+            '#pp-qat{display:flex;align-items:center;gap:3px;padding:3px 10px;background:var(--panel);border-bottom:1px solid var(--line);min-height:28px;flex-wrap:wrap}',
+            '#pp-qat.below{border-bottom:0;border-top:1px solid var(--line)}',
+            '#pp-qat[hidden]{display:none!important}',
+            '#pp-qat button{height:24px;padding:0 6px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:500 11.5px/1 "Instrument Sans",system-ui,sans-serif;display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:background .1s,border-color .1s}',
+            '#pp-qat button:hover{background:var(--card);border-color:var(--line)}',
+            '#pp-qat button svg{width:14px;height:14px;stroke:var(--ico-acc,currentColor);fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;flex:none}',
+            '#pp-qat:not(.labels) button span,#doc-qat:not(.labels) button span{display:none}',
+            '#doc-qat{display:flex;align-items:center;gap:3px;padding:3px 10px;background:var(--panel);border-bottom:1px solid var(--line);min-height:28px;flex-wrap:wrap}',
+            '#doc-qat.below{border-bottom:0;border-top:1px solid var(--line)}',
+            '#doc-qat[hidden]{display:none!important}',
+            '#doc-qat button{height:24px;padding:0 6px;border:1px solid transparent;border-radius:2px;background:transparent;color:var(--ink);font:500 11.5px/1 "Instrument Sans",system-ui,sans-serif;display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:background .1s,border-color .1s}',
+            '#doc-qat button:hover{background:var(--card);border-color:var(--line)}',
+            '#doc-qat button svg{width:14px;height:14px;stroke:var(--ico-acc,currentColor);fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;flex:none}',
+            ':root[data-reduced-motion="1"] *,:root[data-reduced-motion="1"] *::before,:root[data-reduced-motion="1"] *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}',
+            ':root[data-high-focus="1"] :focus-visible{outline:2.5px solid var(--accent,#3b82f6)!important;outline-offset:2px!important}',
+            ':root[data-hide-vruler="1"] .pp-vruler,:root[data-hide-vruler="1"] #ppvruler,:root[data-hide-vruler="1"] .vruler{display:none!important}',
+            ':root[data-text-bounds="1"] #docpage :is(p,h1,h2,h3,h4,h5,h6,blockquote,table),:root[data-text-bounds="1"] #docfaith :is(p,h1,h2,h3,h4,h5,h6,blockquote,table){outline:1px dotted rgba(100,116,139,.55)!important;outline-offset:1px}',
+            ':root[data-hide-highlights="1"] #docpage mark,:root[data-hide-highlights="1"] #docfaith mark{background:transparent!important}',
+            ':root[data-hide-drawings="1"] #docpage :is(img[data-sh],.w-shape,.md-shape,.tbx,.md-tb),:root[data-hide-drawings="1"] #docfaith :is(img[data-sh],.w-shape,.md-shape,.tbx,.md-tb){opacity:.08!important}',
+            ':root[data-hyphenate="1"] #docpage,:root[data-hyphenate="1"] #docfaith{hyphens:auto!important;-webkit-hyphens:auto!important}',
+            ':root[data-keep-page-white="0"] #docpage,:root[data-keep-page-white="0"] #docfaith{filter:invert(.9) hue-rotate(180deg)}',
+            ':root[data-compact-pages="1"] #docscroll{padding-top:4px!important;padding-bottom:4px!important}',
+            /* Custom Theme Studio inside Settings -> Appearance */
+            '#filebs #fbs-ctheme{display:flex;flex-direction:column;gap:16px}',
+            '#filebs #fbs-ctheme[hidden]{display:none!important}',
+            '#filebs .cth-presets{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 4px}',
+            '#filebs .cth-pre{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--mdh-line,var(--line));border-radius:3px;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));font:600 12px "Instrument Sans",system-ui,sans-serif;cursor:pointer;transition:border-color .12s,background .12s}',
+            '#filebs .cth-pre:hover{border-color:var(--mdh-accent,var(--accent));background:var(--mdh-hover,var(--soft))}',
+            '#filebs .cth-dots{display:inline-flex;gap:2px}',
+            '#filebs .cth-dots i{width:9px;height:9px;border-radius:50%;display:block;border:1px solid rgba(128,128,128,.3)}',
+            '#filebs .cth-prev{border:1px solid var(--mdh-line,var(--line));border-radius:4px;overflow:hidden;display:grid;grid-template-columns:126px 1fr;min-height:198px;margin:10px 0 4px;font-family:"Instrument Sans",system-ui,sans-serif;user-select:none}',
+            '#filebs .cth-pside{display:flex;flex-direction:column;padding:10px 0;border-right:1px solid transparent;gap:2px}',
+            '#filebs .cth-pside-it{display:flex;align-items:center;gap:7px;padding:6px 12px;font-size:11.5px;font-weight:500}',
+            '#filebs .cth-pside-it svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.45;flex:none}',
+            '#filebs .cth-pmain{display:flex;flex-direction:column;min-width:0}',
+            '#filebs .cth-ptabs{display:flex;align-items:center;gap:2px;padding:6px 10px 0;border-bottom:1px solid transparent;font-size:11px;font-weight:600}',
+            '#filebs .cth-ptab{padding:5px 9px 6px;position:relative}',
+            '#filebs .cth-prib{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid transparent}',
+            '#filebs .cth-pico{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:500}',
+            '#filebs .cth-pico svg{width:17px;height:17px;fill:none;stroke-width:1.3;stroke-linecap:square;stroke-linejoin:miter}',
+            '#filebs .cth-pcanv{flex:1;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}',
+            '#filebs .cth-pcard{flex:1;padding:10px 12px;border:1px solid transparent;border-radius:3px;display:flex;align-items:center;justify-content:space-between;gap:10px}',
+            '#filebs .cth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;padding-top:10px}',
+            '#filebs .cth-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--mdh-line,var(--line));border-radius:3px;background:var(--mdh-panel,var(--panel))}',
+            '#filebs .cth-row-tx b{display:block;font-size:12.5px;font-weight:600;color:var(--mdh-text,var(--ink))}',
+            '#filebs .cth-row-tx small{display:block;font-size:11px;color:var(--mdh-muted,var(--mute))}',
+            '#filebs .cth-pick{display:inline-flex;align-items:center;gap:7px;flex:none}',
+            '#filebs .cth-hex{font:600 11.5px ui-monospace,Consolas,monospace;color:var(--mdh-muted,var(--mute));text-transform:uppercase;min-width:60px;text-align:right}',
+            '#filebs .cth-sw{width:28px;height:26px;padding:0;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:border-color .12s,transform .1s}',
+            '#filebs .cth-sw:hover{border-color:var(--mdh-accent,var(--accent))}',
+            '#filebs .cth-sw i{width:20px;height:18px;border-radius:1px;display:block;border:1px solid rgba(128,128,128,.25)}',
+            /* Modern 2026 Figma/Linear-style Color Picker Popover */
+            '#filebs .cth-cpop{position:fixed;z-index:10090;width:254px;padding:12px;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));border:1px solid var(--mdh-line,var(--line));border-radius:4px;box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;font-family:"Instrument Sans",system-ui,sans-serif;user-select:none;animation:fbsFade .12s ease-out}',
+            '#filebs .cth-cp-hd{display:flex;align-items:center;justify-content:space-between;font:600 12px/1 "Instrument Sans",system-ui,sans-serif;color:var(--mdh-text,var(--ink))}',
+            '#filebs .cth-cp-sv{position:relative;width:100%;height:142px;border-radius:3px;cursor:crosshair;overflow:hidden;border:1px solid rgba(128,128,128,.22);touch-action:none}',
+            '#filebs .cth-cp-sv::before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#fff,transparent)}',
+            '#filebs .cth-cp-sv::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#000,transparent)}',
+            '#filebs .cth-cp-thumb{position:absolute;z-index:2;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.4);transform:translate(-50%,-50%);pointer-events:none}',
+            '#filebs .cth-cp-hrow{display:flex;align-items:center;gap:8px}',
+            '#filebs .cth-cp-dot{width:24px;height:24px;border-radius:3px;border:1px solid var(--mdh-line,var(--line));flex:none}',
+            '#filebs .cth-cp-hue{position:relative;flex:1;height:12px;border-radius:6px;background:linear-gradient(to right,#ff0000 0%,#ffff00 17%,#00ff00 33%,#00ffff 50%,#0000ff 67%,#ff00ff 83%,#ff0000 100%);cursor:pointer;touch-action:none;border:1px solid rgba(128,128,128,.22)}',
+            '#filebs .cth-cp-hthumb{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #1e293b;box-shadow:0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}',
+            '#filebs .cth-cp-eye{width:26px;height:26px;padding:0;border:1px solid var(--mdh-line,var(--line));border-radius:3px;background:var(--mdh-card,var(--card));color:var(--mdh-text,var(--ink));display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}',
+            '#filebs .cth-cp-eye:hover{border-color:var(--mdh-accent,var(--accent));color:var(--mdh-accent,var(--accent))}',
+            '#filebs .cth-cp-inrow{display:flex;align-items:center;gap:6px}',
+            '#filebs .cth-cp-hex{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--mdh-line,var(--line));border-radius:2px;background:var(--mdh-card,var(--card));color:var(--mdh-text,var(--ink));font:600 12px ui-monospace,Consolas,monospace;text-transform:uppercase;outline:none}',
+            '#filebs .cth-cp-hex:focus{border-color:var(--mdh-accent,var(--accent))}',
+            '#filebs .cth-cp-rgb{font:500 11px ui-monospace,Consolas,monospace;color:var(--mdh-muted,var(--mute));white-space:nowrap}',
+            '#filebs .cth-cp-sws{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding-top:4px;border-top:1px solid var(--mdh-line,var(--line))}',
+            '#filebs .cth-cp-sw{height:20px;border-radius:2px;border:1px solid rgba(128,128,128,.28);cursor:pointer;padding:0;transition:transform .1s,border-color .1s}',
+            '#filebs .cth-cp-sw:hover{transform:scale(1.12);border-color:#fff}',
+            /* Modern Custom Dropdown for Settings (replaces native OS <select>) */
+            '.md-csel{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:176px;height:34px;padding:0 11px;border:1px solid var(--mdh-line,var(--line));border-radius:3px;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));font:500 13px/1 "Instrument Sans",system-ui,sans-serif;cursor:pointer;transition:border-color .13s,background .13s}',
+            '.md-csel:hover,.md-csel.open{border-color:var(--mdh-accent,var(--accent));background:var(--mdh-hover,var(--soft))}',
+            '.md-csel .md-csel-v{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+            '.md-csel .md-csel-ic{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+            '.md-csel .md-csel-ic svg{width:16px;height:16px}',
+            '.md-csel .md-csel-ch{width:10px;height:6px;flex:none;color:var(--mdh-muted,var(--mute));stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s cubic-bezier(.22,1,.36,1)}',
+            '.md-csel.open .md-csel-ch{transform:rotate(180deg);color:var(--mdh-accent,var(--accent))}',
+            '.md-cpop{position:fixed;z-index:10095;min-width:210px;max-height:min(460px,calc(100vh - 24px));overflow-y:auto;scrollbar-width:none;padding:4px 0;background:var(--mdh-panel,var(--panel));color:var(--mdh-text,var(--ink));border:1px solid var(--mdh-line,var(--line));border-radius:3px;box-shadow:0 14px 36px rgba(0,0,0,.36);font:500 13px/1.2 "Instrument Sans",system-ui,sans-serif;animation:fbsFade .12s ease-out}',
+            '.md-cpop::-webkit-scrollbar{display:none}',
+            '.md-cpop button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-radius:0;background:transparent;color:var(--mdh-text,var(--ink));font:inherit;text-align:left;cursor:pointer;transition:background .1s,color .1s}',
+            '.md-cpop button:hover{background:var(--mdh-hover,var(--soft))}',
+            '.md-cpop button.on{background:var(--mdh-glow,rgba(76,95,224,.14));color:var(--mdh-accent,var(--accent));font-weight:600;box-shadow:inset 3px 0 0 var(--mdh-accent,var(--accent))}',
+            '.md-cpop .md-cp-ic{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+            '.md-cpop .md-cp-sw{width:10px;height:10px;border-radius:50%;border:1px solid rgba(128,128,128,.35);flex:none}',
+            '.md-cpop .md-cp-ck{margin-left:auto;color:var(--mdh-accent,var(--accent));font-weight:700;font-size:13px}',
+            '@media(max-width:720px){#filebs .cth-grid{grid-template-columns:1fr}#filebs .cth-prev{grid-template-columns:1fr}}',
+            '@media(max-width:820px){#filebs .fbs-setlayout{flex-direction:column}#filebs .fbs-setnav{width:100%;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--mdh-line,var(--line));padding:0 0 10px;position:static}}'
         ].join('');
         document.head.appendChild(fst);
 
@@ -34644,6 +35100,7 @@ var sc = $('docscroll'), VB = {}, V = {
             open: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
             share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
             info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+            history: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>',
             save: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h8V4M8 21v-6h8v6"/></svg>',
             saveas: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v6M5 4a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h8"/><path d="M8 4v5h7V4M15 19l4-4 2 2-4 4h-2z"/></svg>',
             print: '<svg viewBox="0 0 24 24"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="6" rx="1"/></svg>',
@@ -34667,6 +35124,7 @@ var sc = $('docscroll'), VB = {}, V = {
                 '<button type="button" class="fbs-nav" data-ft="share" data-doconly="1">' + IC.share + '<span>Share</span></button>' +
                 '<div class="fbs-div" data-doconly="1"></div>' +
                 '<button type="button" class="fbs-nav" data-ft="info" data-doconly="1">' + IC.info + '<span>Info</span></button>' +
+                '<button type="button" class="fbs-nav" data-ft="history" data-doconly="1">' + IC.history + '<span>History</span></button>' +
                 '<button type="button" class="fbs-nav" data-fa="save" data-doconly="1">' + IC.save + '<span>Save</span></button>' +
                 '<button type="button" class="fbs-nav" data-ft="saveas" data-doconly="1">' + IC.saveas + '<span>Save As</span></button>' +
                 '<button type="button" class="fbs-nav" data-ft="print" data-doconly="1">' + IC.print + '<span>Print</span></button>' +
@@ -34680,18 +35138,326 @@ var sc = $('docscroll'), VB = {}, V = {
         document.body.appendChild(el);
 
         var main = el.querySelector('.fbs-main');
-        var curTab = 'home', curFilter = 'recent', curQuery = '', curSetCat = 'Appearance', curTplCat = 'All', curTplQuery = '', infoRenaming = false, infoProtOpen = false, sysTmr = 0;
+        var curTab = 'home', curFilter = 'recent', curQuery = '', curSetCat = 'General', curTplCat = 'All', curTplQuery = '', infoRenaming = false, infoProtOpen = false, sysTmr = 0;
+
+        /* Persistent Mediadesk Office-grade Preferences Store (General, Proofing, Save, Language, Accessibility, Advanced, Customize Ribbon) */
+        var PREF_KEY = 'md_office_prefs_v1';
+        var PREF_DEFAULTS = {
+            /* General */
+            userName: 'User',
+            userInitials: 'U',
+            showMiniToolbar: true,
+            collapseRibbon: false,
+            screenTipStyle: 'full', /* 'full' | 'short' | 'none' */
+            showStartScreen: true,
+            /* Proofing */
+            spellCheck: true,
+            ignoreUppercase: true,
+            ignoreNumbers: true,
+            ignoreUrls: true,
+            flagRepeated: true,
+            smartQuotes: true,
+            customDict: [],
+            /* Save */
+            defDocFmt: 'docx',
+            defPptFmt: 'pptx',
+            autoRecover: true,
+            autoRecoverMin: 5,
+            keepAutoRecover: true,
+            quickSaveSkipBs: true,
+            /* Language */
+            docLang: 'en-US',
+            dateLocale: 'auto',
+            /* Accessibility */
+            showA11yStatus: true,
+            soundFeedback: false,
+            showShortcutTips: true,
+            reduceMotion: false,
+            highFocusRing: false,
+            /* Advanced */
+            dragDropText: true,
+            maxUndos: 50,
+            smartCutPaste: true,
+            recentCount: 20,
+            showVertRuler: true,
+            showGridDefault: false,
+            ssPopupBar: true,
+            ssRightClick: true,
+            ssEndBlack: true,
+            printHiddenSlides: false,
+            printFrameSlides: false,
+            printBackgrounds: true,
+            /* Customize Ribbon */
+            ribbonHidden: {},   /* { 'docx:mailings': true, 'pptx:record': true, ... } */
+            ribbonOrder: {},    /* { docx: [...], pptx: [...], pdf: [...] } */
+            /* PPTX Quick Access Toolbar */
+            ppQatShow: false,
+            ppQatPos: 'above',  /* 'above' | 'below' */
+            ppQatLabels: false,
+            ppQatItems: ['save', 'undo', 'redo', 'fromBeginning'],
+            /* DOCX / PDF specific preferences */
+            enableLivePreview: true,
+            keepPageWhite: true,
+            showWhiteSpace: true,
+            showHighlights: true,
+            showDocTooltips: true,
+            showParaMarks: false,
+            showAllMarks: false,
+            printDocProps: false,
+            hideDocSpellErr: false,
+            typingReplacesSel: true,
+            ctrlClickLinks: true,
+            insertPicWrap: 'inline', /* 'inline' | 'left' | 'free' */
+            showDrawings: true,
+            showTextBounds: false,
+            docDir: 'ltr',           /* 'ltr' | 'rtl' */
+            measureUnits: 'in',      /* 'in' | 'cm' | 'mm' | 'pt' */
+            useHyphenation: false,
+            printReverseOrder: false,
+            docQatShow: false,
+            docQatPos: 'above',
+            docQatLabels: false,
+            docQatItems: ['save', 'undo', 'redo', 'print']
+        };
+        function loadPrefs() {
+            var out = {};
+            Object.keys(PREF_DEFAULTS).forEach(function (k) {
+                var v = PREF_DEFAULTS[k];
+                out[k] = Array.isArray(v) ? v.slice() : (v && typeof v === 'object' ? Object.assign({}, v) : v);
+            });
+            try {
+                var raw = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+                if (raw && typeof raw === 'object') Object.keys(raw).forEach(function (k) { if (k in out) out[k] = raw[k]; });
+                if (!raw._ppQatOptIn) out.ppQatShow = false;
+            } catch (e) { }
+            return out;
+        }
+        var mdPrefs = loadPrefs();
+        function savePrefs() {
+            try { localStorage.setItem(PREF_KEY, JSON.stringify(mdPrefs)); } catch (e) { }
+            applyMdPrefs();
+        }
+        var PP_QAT_CMDS = [
+            { id: 'save', label: 'Save', cat: 'Popular', ic: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>', run: function () { if (typeof docSave === 'function') docSave(false); } },
+            { id: 'saveas', label: 'Save As', cat: 'Popular', ic: '<path d="M5 4h11l3 3v6M5 4v16h8M8 4v5h7V4M15 19l4-4 2 2-4 4h-2z"/>', run: function () { openBs('saveas'); } },
+            { id: 'undo', label: 'Undo', cat: 'Popular', ic: '<path d="M3 10h11a5 5 0 1 1 0 10H9"/><path d="M7 6l-4 4 4 4"/>', run: function () { var b = document.querySelector('#pp-undo,#pptools [data-pp="undo"]'); if (b) b.click(); else document.execCommand('undo'); } },
+            { id: 'redo', label: 'Redo', cat: 'Popular', ic: '<path d="M21 10H10a5 5 0 1 0 0 10h5"/><path d="M17 6l4 4-4 4"/>', run: function () { var b = document.querySelector('#pp-redo,#pptools [data-pp="redo"]'); if (b) b.click(); else document.execCommand('redo'); } },
+            { id: 'fromBeginning', label: 'From Beginning', cat: 'Slide Show', ic: '<rect x="3" y="4" width="18" height="12"/><path d="M10 8l5 2.5-5 2.5zM8 20h8M12 16v4"/>', run: function () { var b = document.querySelector('#pp-ss-beg,#pptools [data-pp="show0"],#pptools button[title*="Beginning" i]'); if (b) b.click(); } },
+            { id: 'fromCurrent', label: 'From Current Slide', cat: 'Slide Show', ic: '<rect x="3" y="4" width="18" height="12"/><path d="M10 8l4 2.5-4 2.5zM6 20h12"/>', run: function () { var b = document.querySelector('#pp-ss-cur,#pptools [data-pp="showcur"],#pptools button[title*="Current Slide" i]'); if (b) b.click(); } },
+            { id: 'newSlide', label: 'New Slide', cat: 'Home', ic: '<rect x="3" y="4" width="18" height="14"/><path d="M12 8v6M9 11h6"/>', run: function () { var b = document.querySelector('#pptools .nsa,#pptools button[title*="New Slide" i]'); if (b) b.click(); } },
+            { id: 'dupSlide', label: 'Duplicate Slide', cat: 'Home', ic: '<rect x="3" y="6" width="13" height="11"/><path d="M8 6V3h13v11h-5"/>', run: function () { var b = document.querySelector('#pptools [data-pp="dup"],#pptools button[title*="Duplicate" i]'); if (b) b.click(); } },
+            { id: 'newDeck', label: 'New Presentation', cat: 'Popular', ic: '<path d="M14 3H7v18h10V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>', run: function () { if (window.__ppFileApi && window.__ppFileApi.newDeck) window.__ppFileApi.newDeck(); } },
+            { id: 'insertPic', label: 'Insert Pictures', cat: 'Insert', ic: '<rect x="3" y="4" width="18" height="16"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4 4-3-3-6 6"/>', run: function () { var b = document.querySelector('#pptools [data-pp="pic"],#pptools button[title*="Picture" i]'); if (b) b.click(); } },
+            { id: 'insertTb', label: 'Insert Text Box', cat: 'Insert', ic: '<rect x="3" y="4" width="18" height="16"/><path d="M8 9h8M12 9v7"/>', run: function () { var b = document.querySelector('#pptools [data-pp="txt"],#pptools button[title*="Text Box" i]'); if (b) b.click(); } },
+            { id: 'addTable', label: 'Add Table', cat: 'Insert', ic: '<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>', run: function () { var b = document.querySelector('#pptools [data-pp="tbl"],#pptools button[title*="Table" i]'); if (b) b.click(); } },
+            { id: 'fmtBg', label: 'Format Background', cat: 'Design', ic: '<rect x="3" y="4" width="18" height="16"/><path d="M3 14l5-5 4 4 3-3 6 6"/>', run: function () { var b = document.querySelector('#pptools [data-pp="bg"],#pptools button[title*="Format Background" i]'); if (b) b.click(); } },
+            { id: 'cut', label: 'Cut', cat: 'Home', ic: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>', run: function () { document.execCommand('cut'); } },
+            { id: 'copy', label: 'Copy', cat: 'Home', ic: '<rect x="9" y="9" width="11" height="11"/><path d="M5 15H4V4h11v1"/>', run: function () { document.execCommand('copy'); } },
+            { id: 'paste', label: 'Paste', cat: 'Home', ic: '<rect x="6" y="5" width="12" height="16"/><path d="M9 5V3h6v2"/>', run: function () { var b = document.querySelector('#pptools [data-pp="paste"],#pptools button[title*="Paste" i]'); if (b) b.click(); } },
+            { id: 'print', label: 'Print', cat: 'Popular', ic: '<path d="M6 9V4h12v5M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="6"/>', run: function () { if (window.__ppFileApi && docCur) window.__ppFileApi.printSlides(docCur, false); } }
+        ];
+        function renderPpQat() {
+            var pt = $('pptools');
+            if (!pt) return;
+            var bar = $('pp-qat');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'pp-qat';
+                bar.setAttribute('role', 'toolbar');
+                bar.setAttribute('aria-label', 'Quick Access Toolbar');
+            }
+            bar.hidden = !mdPrefs.ppQatShow;
+            bar.classList.toggle('labels', !!mdPrefs.ppQatLabels);
+            bar.classList.toggle('below', mdPrefs.ppQatPos === 'below');
+            if (mdPrefs.ppQatPos === 'below') pt.appendChild(bar);
+            else pt.insertBefore(bar, pt.firstChild);
+            var ids = Array.isArray(mdPrefs.ppQatItems) ? mdPrefs.ppQatItems : [];
+            bar.innerHTML = ids.map(function (id) {
+                var c = PP_QAT_CMDS.filter(function (x) { return x.id === id })[0];
+                if (!c) return '';
+                return '<button type="button" data-qat="' + c.id + '" title="' + escH(c.label) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + c.ic + '</svg><span>' + escH(c.label) + '</span></button>';
+            }).join('');
+            bar.querySelectorAll('button[data-qat]').forEach(function (b) {
+                b.onclick = function () {
+                    var c = PP_QAT_CMDS.filter(function (x) { return x.id === b.dataset.qat })[0];
+                    if (c && c.run) c.run();
+                };
+            });
+        }
+        var DOC_QAT_CMDS = [
+            { id: 'save', label: 'Save', cat: 'Popular', ic: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>', run: function () { if (typeof docSave === 'function') docSave(false); } },
+            { id: 'saveas', label: 'Save As', cat: 'Popular', ic: '<path d="M5 4h11l3 3v6M5 4v16h8M8 4v5h7V4M15 19l4-4 2 2-4 4h-2z"/>', run: function () { openBs('saveas'); } },
+            { id: 'undo', label: 'Undo', cat: 'Popular', ic: '<path d="M3 10h11a5 5 0 1 1 0 10H9"/><path d="M7 6l-4 4 4 4"/>', run: function () { var b = $('docundo') || $('pxundo'); if (b) b.click(); else document.execCommand('undo'); } },
+            { id: 'redo', label: 'Redo', cat: 'Popular', ic: '<path d="M21 10H10a5 5 0 1 0 0 10h5"/><path d="M17 6l4 4-4 4"/>', run: function () { var b = $('docredo') || $('pxredo'); if (b) b.click(); else document.execCommand('redo'); } },
+            { id: 'newDoc', label: 'New Document', cat: 'Popular', ic: '<path d="M14 3H7v18h10V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>', run: function () { if (typeof newDoc === 'function') newDoc('docx'); } },
+            { id: 'print', label: 'Print', cat: 'Popular', ic: '<path d="M6 9V4h12v5M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="6"/>', run: function () { if (typeof docPrint === 'function') docPrint(); else window.print(); } },
+            { id: 'bold', label: 'Bold', cat: 'Home', ic: '<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>', run: function () { document.execCommand('bold'); } },
+            { id: 'italic', label: 'Italic', cat: 'Home', ic: '<path d="M19 4h-9M14 20H5M15 4L9 20"/>', run: function () { document.execCommand('italic'); } },
+            { id: 'underline', label: 'Underline', cat: 'Home', ic: '<path d="M6 4v7a6 6 0 0 0 12 0V4M4 20h16"/>', run: function () { document.execCommand('underline'); } },
+            { id: 'insertPic', label: 'Insert Picture', cat: 'Insert', ic: '<rect x="3" y="4" width="18" height="16"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4 4-3-3-6 6"/>', run: function () { var b = document.querySelector('#doctools [data-c="image"]'); if (b) b.click(); } },
+            { id: 'insertTbl', label: 'Insert Table', cat: 'Insert', ic: '<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>', run: function () { var b = document.querySelector('#doctools [data-c="table"]'); if (b) b.click(); } },
+            { id: 'addLink', label: 'Insert Link', cat: 'Insert', ic: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>', run: function () { var b = document.querySelector('#doctools [data-c="link"]'); if (b) b.click(); } },
+            { id: 'find', label: 'Find', cat: 'Home', ic: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>', run: function () { var b = document.querySelector('#doctools [data-c="find"],#docfind'); if (b) b.click(); } },
+            { id: 'marks', label: 'Show/Hide Marks (\u00b6)', cat: 'Home', ic: '<path d="M13 4v16M17 4v16M13 4H9a4 4 0 0 0 0 8h4"/>', run: function () { mdPrefs.showParaMarks = !mdPrefs.showParaMarks; savePrefs(); } }
+        ];
+        function renderDocQat() {
+            var dt = $('doctools');
+            if (!dt) return;
+            var bar = $('doc-qat');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'doc-qat';
+                bar.setAttribute('role', 'toolbar');
+                bar.setAttribute('aria-label', 'Document Quick Access Toolbar');
+            }
+            bar.hidden = !mdPrefs.docQatShow;
+            bar.classList.toggle('labels', !!mdPrefs.docQatLabels);
+            bar.classList.toggle('below', mdPrefs.docQatPos === 'below');
+            if (mdPrefs.docQatPos === 'below') dt.appendChild(bar);
+            else dt.insertBefore(bar, dt.firstChild);
+            var ids = Array.isArray(mdPrefs.docQatItems) ? mdPrefs.docQatItems : [];
+            bar.innerHTML = ids.map(function (id) {
+                var c = DOC_QAT_CMDS.filter(function (x) { return x.id === id })[0];
+                if (!c) return '';
+                return '<button type="button" data-dqat="' + c.id + '" title="' + escH(c.label) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + c.ic + '</svg><span>' + escH(c.label) + '</span></button>';
+            }).join('');
+            bar.querySelectorAll('button[data-dqat]').forEach(function (b) {
+                b.onclick = function () {
+                    var c = DOC_QAT_CMDS.filter(function (x) { return x.id === b.dataset.dqat })[0];
+                    if (c && c.run) c.run();
+                };
+            });
+        }
+        function applyRibbonCustom() {
+            renderPpQat();
+            renderDocQat();
+            var map = [
+                { key: 'docx', root: $('doctools') },
+                { key: 'pptx', root: $('pptools') },
+                { key: 'pdf', root: $('pdftools') }
+            ];
+            map.forEach(function (m) {
+                if (!m.root) return;
+                var strip = m.root.querySelector('.rtabs');
+                if (!strip) return;
+                var btns = [].slice.call(strip.querySelectorAll(':scope > button[data-p]'));
+                var hid = mdPrefs.ribbonHidden || {};
+                btns.forEach(function (b) {
+                    var p = b.dataset.p;
+                    var isHidden = !!hid[m.key + ':' + p];
+                    if (isHidden) b.setAttribute('data-cr-hide', '1');
+                    else b.removeAttribute('data-cr-hide');
+                    if (isHidden) b.style.display = 'none';
+                    else if (b.style.display === 'none' && !b.hidden) b.style.display = '';
+                });
+                var ord = mdPrefs.ribbonOrder && mdPrefs.ribbonOrder[m.key];
+                if (Array.isArray(ord) && ord.length) {
+                    var fTab = strip.querySelector('.fbs-tab');
+                    var anchor = fTab ? fTab.nextSibling : strip.firstChild;
+                    ord.forEach(function (p) {
+                        var b = strip.querySelector(':scope > button[data-p="' + p + '"]');
+                        if (b) strip.insertBefore(b, anchor ? null : null);
+                    });
+                    if (fTab) strip.insertBefore(fTab, strip.firstChild);
+                }
+            });
+        }
+        function applyMdPrefs() {
+            var rootEl = document.documentElement;
+            /* Language & Spellcheck */
+            try { rootEl.lang = mdPrefs.docLang || 'en-US'; } catch (e) { }
+            [$('docpage'), $('docfaith'), $('ppslide')].forEach(function (sf) {
+                if (!sf) return;
+                sf.setAttribute('spellcheck', mdPrefs.spellCheck ? 'true' : 'false');
+                sf.setAttribute('lang', mdPrefs.docLang || 'en-US');
+            });
+            /* Accessibility & Visual flags */
+            if (mdPrefs.reduceMotion) rootEl.setAttribute('data-reduced-motion', '1');
+            else rootEl.removeAttribute('data-reduced-motion');
+            if (mdPrefs.highFocusRing) rootEl.setAttribute('data-high-focus', '1');
+            else rootEl.removeAttribute('data-high-focus');
+            if (!mdPrefs.showVertRuler) rootEl.setAttribute('data-hide-vruler', '1');
+            else rootEl.removeAttribute('data-hide-vruler');
+            /* DOCX / PDF Display & Advanced flags */
+            if (mdPrefs.showTextBounds) rootEl.setAttribute('data-text-bounds', '1');
+            else rootEl.removeAttribute('data-text-bounds');
+            if (!mdPrefs.showHighlights) rootEl.setAttribute('data-hide-highlights', '1');
+            else rootEl.removeAttribute('data-hide-highlights');
+            if (!mdPrefs.showDrawings) rootEl.setAttribute('data-hide-drawings', '1');
+            else rootEl.removeAttribute('data-hide-drawings');
+            if (mdPrefs.useHyphenation) rootEl.setAttribute('data-hyphenate', '1');
+            else rootEl.removeAttribute('data-hyphenate');
+            if (!mdPrefs.keepPageWhite && document.documentElement.dataset.theme && /^(dark|midnight|forest|custom)$/.test(document.documentElement.dataset.theme)) rootEl.setAttribute('data-keep-page-white', '0');
+            else rootEl.removeAttribute('data-keep-page-white');
+            if (!mdPrefs.showWhiteSpace) rootEl.setAttribute('data-compact-pages', '1');
+            else rootEl.removeAttribute('data-compact-pages');
+            var dsEl = $('docscroll');
+            if (dsEl) dsEl.classList.toggle('wmarks', !!(mdPrefs.showParaMarks || mdPrefs.showAllMarks));
+            [$('docpage'), $('docfaith')].forEach(function (sf) {
+                if (!sf) return;
+                sf.setAttribute('dir', mdPrefs.docDir === 'rtl' ? 'rtl' : 'ltr');
+                if (mdPrefs.hideDocSpellErr) sf.setAttribute('spellcheck', 'false');
+            });
+            /* Ribbon auto-collapse */
+            var docsEl = $('docs');
+            if (docsEl) docsEl.classList.toggle('rb-tabs', !!mdPrefs.collapseRibbon);
+            /* Slide Show popup bar */
+            var ppBar = $('ppbar');
+            if (ppBar) ppBar.style.display = mdPrefs.ssPopupBar ? '' : 'none';
+            /* ScreenTip style */
+            if (mdPrefs.screenTipStyle === 'none') {
+                document.querySelectorAll('#doctools [title],#pptools [title],#pdftools [title]').forEach(function (n) {
+                    if (!n.dataset.mdTitle) n.dataset.mdTitle = n.getAttribute('title') || '';
+                    n.removeAttribute('title');
+                });
+            } else {
+                document.querySelectorAll('#doctools [data-md-title],#pptools [data-md-title],#pdftools [data-md-title]').forEach(function (n) {
+                    var orig = n.dataset.mdTitle || '';
+                    if (mdPrefs.screenTipStyle === 'short' || !mdPrefs.showShortcutTips) {
+                        orig = orig.replace(/\s*\([^)]*\)\s*$/, '').trim();
+                    }
+                    if (orig) n.setAttribute('title', orig);
+                });
+            }
+            /* Accessibility status pill in status bar */
+            var stBar = document.querySelector('#docstat, .doc-status, #ppstat');
+            if (stBar) {
+                var a11yPill = stBar.querySelector('#md-a11y-stat');
+                if (mdPrefs.showA11yStatus) {
+                    if (!a11yPill) {
+                        a11yPill = document.createElement('button');
+                        a11yPill.id = 'md-a11y-stat';
+                        a11yPill.type = 'button';
+                        a11yPill.style.cssText = 'border:0;background:none;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;opacity:.85;padding:0 6px';
+                        a11yPill.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="3.5" r="1.4"/><path d="M3.5 6.5h9M8 6.5v3.5m-2.2 4L8 10l2.2 4"/></svg><span>Accessibility: Good to go</span>';
+                        a11yPill.onclick = function () { curSetCat = 'Accessibility'; openBs('options'); };
+                        stBar.appendChild(a11yPill);
+                    }
+                    a11yPill.hidden = false;
+                } else if (a11yPill) {
+                    a11yPill.hidden = true;
+                }
+            }
+            applyRibbonCustom();
+        }
+        window.__mdPrefs = {
+            get: function () { return mdPrefs; },
+            set: function (k, v) { mdPrefs[k] = v; savePrefs(); },
+            apply: applyMdPrefs,
+            resetRibbon: function () { mdPrefs.ribbonHidden = {}; mdPrefs.ribbonOrder = {}; savePrefs(); }
+        };
+        setTimeout(applyMdPrefs, 400);
 
         function stopSysMon() { if (sysTmr) { clearInterval(sysTmr); sysTmr = 0 } }
-        function closeBs() { stopSysMon(); infoRenaming = false; infoProtOpen = false; el.classList.remove('open'); document.querySelectorAll('#doctools .rtabs .fbs-tab,#pptools .rtabs .fbs-tab').forEach(function (ft) { ft.classList.remove('on') }) }
+        function closeBs() { stopSysMon(); infoRenaming = false; infoProtOpen = false; var hp = $('fbs-hpop'); if (hp) hp.remove(); el.classList.remove('open'); document.querySelectorAll('#doctools .rtabs .fbs-tab,#pptools .rtabs .fbs-tab,#pdftools .rtabs .fbs-tab').forEach(function (ft) { ft.classList.remove('on') }) }
         function openBs(tab) {
             infoRenaming = false; infoProtOpen = false;
             var inDocs = !!($('docs') && !$('docs').hidden);
             el.querySelectorAll('[data-doconly]').forEach(function (n) { n.hidden = !inDocs });
             curTab = tab || 'home';
-            if (!inDocs && /^(share|info|saveas|print|export)$/.test(curTab)) curTab = 'options';
+            if (!inDocs && /^(share|info|history|saveas|print|export)$/.test(curTab)) curTab = 'options';
             render();
-            document.querySelectorAll('#doctools .rtabs .fbs-tab,#pptools .rtabs .fbs-tab').forEach(function (ft) { ft.classList.add('on') });
+            document.querySelectorAll('#doctools .rtabs .fbs-tab,#pptools .rtabs .fbs-tab,#pdftools .rtabs .fbs-tab').forEach(function (ft) { ft.classList.add('on') });
             requestAnimationFrame(function () { el.classList.add('open') });
         }
 
@@ -35031,6 +35797,304 @@ var sc = $('docscroll'), VB = {}, V = {
                     }
                 }
             }
+            else if (curTab === 'history') {
+                var H = window.__mdHistory;
+                var list = (H && d) ? H.getList(d) : [];
+                var hState = window.__mdHistUi || (window.__mdHistUi = { filter: 'all', q: '', selMode: false, selIds: {} });
+                var qVal = (hState.q || '').trim().toLowerCase();
+
+                var cntAll = list.length, cntAdd = 0, cntEdit = 0, cntDel = 0;
+                list.forEach(function (it) {
+                    if (it.action === 'add' || it.action === 'create') cntAdd++;
+                    else if (it.action === 'edit') cntEdit++;
+                    else if (it.action === 'delete') cntDel++;
+                });
+
+                var visible = list.filter(function (it) {
+                    if (hState.filter === 'add' && it.action !== 'add' && it.action !== 'create') return false;
+                    if (hState.filter === 'edit' && it.action !== 'edit') return false;
+                    if (hState.filter === 'delete' && it.action !== 'delete') return false;
+                    if (qVal) {
+                        var hay = ((it.title || '') + ' ' + (it.detail || '') + ' ' + (it.kind || '')).toLowerCase();
+                        if (hay.indexOf(qVal) < 0) return false;
+                    }
+                    return true;
+                });
+
+                // Prune selected IDs that no longer exist
+                var idSet = {};
+                list.forEach(function (it) { idSet[it.id] = 1 });
+                Object.keys(hState.selIds).forEach(function (k) { if (!idSet[k]) delete hState.selIds[k] });
+                var selCnt = Object.keys(hState.selIds).length;
+
+                var HIC = {
+                    file: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+                    picture: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4 4-3-3-6 6"/></svg>',
+                    icon: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9-4.3-4.1 5.9-.9z"/></svg>',
+                    model3d: '<svg viewBox="0 0 24 24"><path d="M12 2l8.5 4.9v10.2L12 22l-8.5-4.9V6.9z"/><path d="M12 22V12M20.5 6.9L12 12 3.5 6.9"/></svg>',
+                    shape: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9"/></svg>',
+                    table: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/></svg>',
+                    smartart: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5"/><rect x="14" y="4" width="7" height="5"/><rect x="8.5" y="15" width="7" height="5"/><path d="M6.5 9v3h11V9M12 12v3"/></svg>',
+                    chart: '<svg viewBox="0 0 24 24"><path d="M4 20h16M7 20V11M12 20V6M17 20v-7"/></svg>',
+                    textbox: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M8 9h8M12 9v7"/></svg>',
+                    slide: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14"/><path d="M8 21h8M12 18v3"/></svg>',
+                    page: '<svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4zM2 12h20"/></svg>',
+                    text: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+                    link: '<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>',
+                    annotation: '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+                    del: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
+                    undo: '<svg viewBox="0 0 24 24"><path d="M3 10h11a5 5 0 1 1 0 10H9"/><path d="M7 6l-4 4 4 4"/></svg>',
+                    dots: '<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="8" cy="13" r="1.35"/></svg>'
+                };
+
+                function fmtExact(ts) {
+                    try {
+                        var rel = relDate(ts);
+                        var tm = new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+                        return rel === 'Just now' ? 'Just now \u00b7 ' + tm : rel + ' \u00b7 ' + tm;
+                    } catch (e) { return 'Just now' }
+                }
+
+                var cardsHtml = visible.length ? visible.map(function (it) {
+                    var hasObj = !!(it.oid || it.elSig || it.kind === 'slide');
+                    var live = H ? H.isLive(d, it) : true;
+                    var isDelRow = it.action === 'delete';
+                    var isGone = hasObj && !live;
+                    var isRestored = isDelRow && hasObj && live;
+                    var cls = 'fbs-hcard' +
+                        (isDelRow ? ' is-del' : (it.action === 'edit' ? ' is-edit' : (it.action === 'undo' || it.action === 'redo' ? ' is-undo' : ''))) +
+                        (isGone ? ' is-gone' : '') +
+                        (hState.selIds[it.id] ? ' sel' : '');
+                    var ic = isDelRow ? HIC.del : (it.action === 'undo' || it.action === 'redo' ? HIC.undo : (HIC[it.kind] || HIC.file));
+                    var badge = '';
+                    if (isGone) badge = '<span class="fbs-htag gone">Deleted</span>';
+                    else if (isRestored) badge = '<span class="fbs-htag restored">Restored \u00b7 View</span>';
+                    else if (hasObj && live) badge = '<span class="fbs-htag live">View</span>';
+
+                    return '<div class="' + cls + '" data-hid="' + escH(it.id) + '" role="button" tabindex="0">' +
+                        (hState.selMode ? '<input type="checkbox" class="fbs-hchk" data-hchk="' + escH(it.id) + '"' + (hState.selIds[it.id] ? ' checked' : '') + ' aria-label="Select history item">' : '') +
+                        '<span class="fbs-hico">' + ic + '</span>' +
+                        '<div class="fbs-hbody">' +
+                            '<div class="fbs-htitle"><span>' + escH(it.title) + '</span>' + badge + '</div>' +
+                            (it.detail ? '<div class="fbs-hdet">' + escH(it.detail) + '</div>' : '') +
+                        '</div>' +
+                        '<div class="fbs-hmeta">' +
+                            '<span class="fbs-htime">' + escH(fmtExact(it.ts)) + '</span>' +
+                            '<button type="button" class="fbs-hdots" data-hmenu="' + escH(it.id) + '" title="More options" aria-label="More options">' + HIC.dots + '</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('') : '<div class="fbs-empty">' + (list.length ? 'No matching activity found.' : 'No activity recorded yet. Start adding pictures, shapes, tables, or editing text to see your history here.') + '</div>';
+
+                pane.innerHTML =
+                    '<div class="fbs-htop">' +
+                        '<div>' +
+                            '<h1 class="fbs-h1" style="margin-bottom:0">Activity History</h1>' +
+                            '<div class="fbs-hsub"><span>' + escH(d ? d.name : 'Current file') + '</span><span class="fbs-hcnt">' + list.length + (list.length === 1 ? ' event' : ' events') + '</span></div>' +
+                        '</div>' +
+                        '<div class="fbs-hctrl">' +
+                            '<div class="fbs-hsw">' + IC.search + '<input type="search" class="fbs-hsearch" id="fbs-hq" placeholder="Search history\u2026" value="' + escH(hState.q) + '"></div>' +
+                            '<button type="button" class="fbs-hdots" id="fbs-hmore" title="History options" aria-label="History options">' + HIC.dots + '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="fbs-hpills">' +
+                        '<button type="button" class="fbs-hpill' + (hState.filter === 'all' ? ' on' : '') + '" data-hf="all">All <i>' + cntAll + '</i></button>' +
+                        '<button type="button" class="fbs-hpill' + (hState.filter === 'add' ? ' on' : '') + '" data-hf="add">Added <i>' + cntAdd + '</i></button>' +
+                        '<button type="button" class="fbs-hpill' + (hState.filter === 'edit' ? ' on' : '') + '" data-hf="edit">Edited <i>' + cntEdit + '</i></button>' +
+                        '<button type="button" class="fbs-hpill' + (hState.filter === 'delete' ? ' on' : '') + '" data-hf="delete">Deleted <i>' + cntDel + '</i></button>' +
+                    '</div>' +
+                    (hState.selMode ? (
+                        '<div class="fbs-hselbar">' +
+                            '<span class="h-cnt">' + selCnt + ' selected</span>' +
+                            (visible.length >= 2 ? '<button type="button" class="fbs-hbtn" id="fbs-hselall">' + (selCnt >= visible.length && visible.length ? 'Deselect all' : 'Select all') + '</button>' : '') +
+                            '<button type="button" class="fbs-hbtn danger" id="fbs-hdel-sel"' + (selCnt ? '' : ' disabled') + '>Delete selected</button>' +
+                            '<button type="button" class="fbs-hbtn" id="fbs-hdone">Done</button>' +
+                        '</div>'
+                    ) : '') +
+                    '<div class="fbs-hlist">' + cardsHtml + '</div>';
+
+                main.innerHTML = ''; main.appendChild(pane);
+
+                function closeHPop() {
+                    var old = $('fbs-hpop'); if (old) old.remove();
+                    pane.querySelectorAll('.fbs-hdots.open').forEach(function (b) { b.classList.remove('open') });
+                }
+                function openHPop(anchor, itemsArr) {
+                    closeHPop();
+                    anchor.classList.add('open');
+                    var pop = document.createElement('div');
+                    pop.id = 'fbs-hpop';
+                    pop.className = 'fbs-hpop';
+                    itemsArr.forEach(function (m) {
+                        if (m === 'hr') { pop.appendChild(document.createElement('hr')); return }
+                        var b = document.createElement('button');
+                        b.type = 'button';
+                        if (m.danger) b.className = 'danger';
+                        b.innerHTML = (m.ic || '') + '<span>' + escH(m.label) + '</span>';
+                        b.onclick = function (ev) { ev.stopPropagation(); closeHPop(); m.fn(); };
+                        pop.appendChild(b);
+                    });
+                    el.appendChild(pop);
+                    var r = anchor.getBoundingClientRect(), pw = pop.offsetWidth || 180, ph = pop.offsetHeight || 120;
+                    var lx = Math.min(window.innerWidth - pw - 10, Math.max(8, r.right - pw));
+                    var ty = (r.bottom + 4 + ph > window.innerHeight - 10) ? Math.max(8, r.top - ph - 4) : (r.bottom + 4);
+                    pop.style.left = lx + 'px';
+                    pop.style.top = ty + 'px';
+                    setTimeout(function () {
+                        document.addEventListener('click', function onOut(ev) {
+                            if (pop.contains(ev.target) || anchor.contains(ev.target)) return;
+                            closeHPop();
+                            document.removeEventListener('click', onOut, true);
+                        }, true);
+                    }, 0);
+                }
+
+                var qInp = pane.querySelector('#fbs-hq');
+                if (qInp) {
+                    qInp.oninput = function () {
+                        hState.q = qInp.value;
+                        var pos = qInp.selectionStart;
+                        render();
+                        var nq = main.querySelector('#fbs-hq');
+                        if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos) } catch (e) { } }
+                    };
+                }
+                pane.querySelectorAll('.fbs-hpill[data-hf]').forEach(function (b) {
+                    b.onclick = function () { hState.filter = b.dataset.hf; render(); };
+                });
+
+                var selAllBtn = pane.querySelector('#fbs-hselall');
+                if (selAllBtn) selAllBtn.onclick = function () {
+                    if (selCnt >= visible.length) hState.selIds = {};
+                    else visible.forEach(function (it) { hState.selIds[it.id] = 1 });
+                    render();
+                };
+                var delSelBtn = pane.querySelector('#fbs-hdel-sel');
+                if (delSelBtn) delSelBtn.onclick = function () {
+                    var ids = Object.keys(hState.selIds);
+                    if (!ids.length || !H || !d) return;
+                    H.removeIds(d, ids);
+                    hState.selIds = {};
+                    if (!H.getList(d).length) hState.selMode = false;
+                    render();
+                    toast('Deleted ' + ids.length + (ids.length === 1 ? ' history entry' : ' history entries'));
+                };
+                var doneBtn = pane.querySelector('#fbs-hdone');
+                if (doneBtn) doneBtn.onclick = function () { hState.selMode = false; hState.selIds = {}; render(); };
+
+                var POP_IC = {
+                    go: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3L5 11"/></svg>',
+                    sel: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M5.5 8l1.8 1.8 3.2-3.4"/></svg>',
+                    all: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h7"/></svg>',
+                    del: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M12 4.5l-.7 8.5H4.7L4 4.5"/></svg>'
+                };
+
+                var hdrMore = pane.querySelector('#fbs-hmore');
+                if (hdrMore) hdrMore.onclick = function (ev) {
+                    ev.stopPropagation();
+                    var mItems = [
+                        {
+                            ic: POP_IC.sel,
+                            label: hState.selMode ? 'Exit selection' : 'Select history items',
+                            fn: function () { hState.selMode = !hState.selMode; if (!hState.selMode) hState.selIds = {}; render(); }
+                        }
+                    ];
+                    if (visible.length >= 2) {
+                        mItems.push({
+                            ic: POP_IC.all,
+                            label: 'Select all (' + visible.length + ')',
+                            fn: function () { hState.selMode = true; visible.forEach(function (it) { hState.selIds[it.id] = 1 }); render(); }
+                        });
+                    }
+                    if (list.length) {
+                        mItems.push('hr');
+                        mItems.push({
+                            ic: POP_IC.del,
+                            label: 'Clear all history',
+                            danger: true,
+                            fn: function () {
+                                if (!H || !d) return;
+                                mdConfirmDialog('Clear activity history?', 'Are you sure you want to delete all ' + list.length + ' history entries for this file?', 'Clear', function () {
+                                    H.clearDoc(d);
+                                    hState.selMode = false; hState.selIds = {};
+                                    render();
+                                    toast('Activity history cleared');
+                                });
+                            }
+                        });
+                    }
+                    openHPop(hdrMore, mItems);
+                };
+
+                pane.querySelectorAll('.fbs-hdots[data-hmenu]').forEach(function (btn) {
+                    btn.onclick = function (ev) {
+                        ev.stopPropagation();
+                        var hid = btn.dataset.hmenu;
+                        var entry = list.filter(function (x) { return x.id === hid })[0];
+                        if (!entry) return;
+                        var mItems = [];
+                        if (H && H.isLive(d, entry)) {
+                            mItems.push({
+                                ic: POP_IC.go,
+                                label: 'Go to item',
+                                fn: function () { H.jumpTo(d, entry, closeBs); }
+                            });
+                        }
+                        mItems.push({
+                            ic: POP_IC.sel,
+                            label: hState.selIds[hid] ? 'Deselect' : 'Select',
+                            fn: function () {
+                                hState.selMode = true;
+                                if (hState.selIds[hid]) delete hState.selIds[hid]; else hState.selIds[hid] = 1;
+                                render();
+                            }
+                        });
+                        if (visible.length >= 2) {
+                            mItems.push({
+                                ic: POP_IC.all,
+                                label: 'Select all',
+                                fn: function () { hState.selMode = true; visible.forEach(function (it) { hState.selIds[it.id] = 1 }); render(); }
+                            });
+                        }
+                        mItems.push('hr');
+                        mItems.push({
+                            ic: POP_IC.del,
+                            label: 'Delete from history',
+                            danger: true,
+                            fn: function () {
+                                if (!H || !d) return;
+                                H.removeIds(d, [hid]);
+                                delete hState.selIds[hid];
+                                render();
+                                toast('Removed from history');
+                            }
+                        });
+                        openHPop(btn, mItems);
+                    };
+                });
+
+                pane.querySelectorAll('.fbs-hchk[data-hchk]').forEach(function (chk) {
+                    chk.onclick = function (ev) {
+                        ev.stopPropagation();
+                        var hid = chk.dataset.hchk;
+                        if (chk.checked) hState.selIds[hid] = 1; else delete hState.selIds[hid];
+                        render();
+                    };
+                });
+
+                pane.querySelectorAll('.fbs-hcard[data-hid]').forEach(function (card) {
+                    card.onclick = function (ev) {
+                        if (ev.target.closest('.fbs-hdots, .fbs-hchk')) return;
+                        var hid = card.dataset.hid;
+                        if (hState.selMode) {
+                            if (hState.selIds[hid]) delete hState.selIds[hid]; else hState.selIds[hid] = 1;
+                            render();
+                            return;
+                        }
+                        var entry = list.filter(function (x) { return x.id === hid })[0];
+                        if (entry && H) H.jumpTo(d, entry, closeBs);
+                    };
+                });
+            }
             else if (curTab === 'saveas') {
                 if (!$('fbs-sa-css')) {
                     var sc = document.createElement('style'); sc.id = 'fbs-sa-css';
@@ -35127,10 +36191,22 @@ var sc = $('docscroll'), VB = {}, V = {
                       '<option value="pptx-strict">Strict Open XML Presentation (*.pptx)</option>' +
                       '<option value="odp">OpenDocument Presentation (*.odp)</option>'
                     : '<option value="docx"' + (defaultFmt === 'docx' ? ' selected' : '') + '>Word Document (*.docx)</option>' +
+                      '<option value="docm">Word Macro-Enabled Document (*.docm)</option>' +
+                      '<option value="doc">Word 97-2003 Document (*.doc)</option>' +
+                      '<option value="dotx">Word Template (*.dotx)</option>' +
+                      '<option value="dotm">Word Macro-Enabled Template (*.dotm)</option>' +
+                      '<option value="dot">Word 97-2003 Template (*.dot)</option>' +
                       '<option value="pdf"' + (defaultFmt === 'pdf' ? ' selected' : '') + '>PDF (*.pdf)</option>' +
-                      '<option value="html">Web Page (*.html)</option>' +
+                      '<option value="mht">Single File Web Page (*.mht, *.mhtml)</option>' +
+                      '<option value="html">Web Page (*.htm, *.html)</option>' +
+                      '<option value="html-filtered">Web Page, Filtered (*.htm, *.html)</option>' +
+                      '<option value="rtf">Rich Text Format (*.rtf)</option>' +
                       '<option value="txt">Plain Text (*.txt)</option>' +
-                      '<option value="rtf">Rich Text Format (*.rtf)</option>';
+                      '<option value="xml">Word XML Document (*.xml)</option>' +
+                      '<option value="xml2003">Word 2003 XML Document (*.xml)</option>' +
+                      '<option value="docx-strict">Strict Open XML Document (*.docx)</option>' +
+                      '<option value="odt">OpenDocument Text (*.odt)</option>' +
+                      '<option value="md">Markdown (*.md)</option>';
                 pane.style.maxWidth = '1060px';
 
                 var SA_IC = {
@@ -35195,6 +36271,11 @@ var sc = $('docscroll'), VB = {}, V = {
                     typeSel.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' || ev.key === 'Enter') typeWrap.classList.remove('open'); else if (ev.key === ' ' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp') typeWrap.classList.add('open'); });
                 }
                 var saveBtn = pane.querySelector('#fbs-sa-save');
+                if (typeSel && window.__mdPrefs) {
+                    var pr = window.__mdPrefs.get();
+                    var defF = isPptx ? pr.defPptFmt : pr.defDocFmt;
+                    if (defF && typeSel.querySelector('option[value="' + defF + '"]')) typeSel.value = defF;
+                }
                 var moreBtn = pane.querySelector('#fbs-sa-more');
                 var nfBtn = pane.querySelector('#fbs-sa-nf');
                 var nfRow = pane.querySelector('#fbs-sa-nfrow');
@@ -35644,14 +36725,34 @@ var sc = $('docscroll'), VB = {}, V = {
                         if (d && d.file) return d.file;
                         return new Blob([''], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
                     }
-                    if (fmt === 'docx') {
+                    if (fmt === 'docx' || fmt === 'docm' || fmt === 'dotx' || fmt === 'dotm' || fmt === 'docx-strict') {
                         if (typeof buildDocx === 'function' && (dPageReal || dPage)) return await buildDocx(dPageReal || dPage);
                         if (d && d.file) return d.file;
                         return new Blob([''], { type: DOCX_MIME });
                     }
+                    if (fmt === 'doc' || fmt === 'dot') {
+                        var docH = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + escH(baseName) + '</title></head><body>' + (dPage ? dPage.innerHTML : '') + '</body></html>';
+                        return new Blob(['\ufeff', docH], { type: 'application/msword' });
+                    }
+                    if (fmt === 'mht') {
+                        var mhtBody = '<!doctype html><html><head><meta charset="utf-8"><title>' + escH(baseName) + '</title></head><body>' + (dPage ? dPage.innerHTML : '') + '</body></html>';
+                        var mht = 'MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="----=_NextPart_Mediadesk"\r\n\r\n------=_NextPart_Mediadesk\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: 8bit\r\n\r\n' + mhtBody + '\r\n------=_NextPart_Mediadesk--\r\n';
+                        return new Blob([mht], { type: 'message/rfc822' });
+                    }
                     if (fmt === 'html') {
                         var hStr = '<!doctype html><html><head><meta charset="utf-8"><title>' + escH(baseName) + '</title></head><body>' + (dPage ? dPage.innerHTML : '') + '</body></html>';
                         return new Blob([hStr], { type: 'text/html;charset=utf-8' });
+                    }
+                    if (fmt === 'html-filtered') {
+                        var tmpF = document.createElement('div');
+                        tmpF.innerHTML = dPage ? dPage.innerHTML : '';
+                        tmpF.querySelectorAll('*').forEach(function (n) {
+                            [].slice.call(n.attributes).forEach(function (a) {
+                                if (/^(class|style|data-)/i.test(a.name)) n.removeAttribute(a.name);
+                            });
+                        });
+                        var hfStr = '<!doctype html><html><head><meta charset="utf-8"><title>' + escH(baseName) + '</title></head><body>' + tmpF.innerHTML + '</body></html>';
+                        return new Blob([hfStr], { type: 'text/html;charset=utf-8' });
                     }
                     if (fmt === 'txt') {
                         return new Blob([(dPage ? dPage.innerText : '')], { type: 'text/plain;charset=utf-8' });
@@ -35660,14 +36761,60 @@ var sc = $('docscroll'), VB = {}, V = {
                         var raw = (dPage ? dPage.innerText : '').replace(/[\\{}]/g, '\\$&').replace(/\r?\n/g, '\\par\n');
                         return new Blob(['{\\rtf1\\ansi\\deff0 ' + raw + '}'], { type: 'application/rtf' });
                     }
+                    if (fmt === 'xml' || fmt === 'xml2003') {
+                        var lines = (dPage ? dPage.innerText : '').split(/\r?\n/);
+                        var xEsc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') };
+                        var xPs = lines.map(function (ln) { return '<w:p><w:r><w:t>' + xEsc(ln) + '</w:t></w:r></w:p>'; }).join('');
+                        var xDoc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<?mso-application progid="Word.Document"?>\n<w:wordDocument xmlns:w="http://schemas.microsoft.com/office/word/2003/wordml"><w:body>' + xPs + '</w:body></w:wordDocument>';
+                        return new Blob([xDoc], { type: 'application/xml;charset=utf-8' });
+                    }
+                    if (fmt === 'odt') {
+                        var oEsc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') };
+                        var oPs = (dPage ? dPage.innerText : '').split(/\r?\n/).map(function (ln) { return '<text:p>' + oEsc(ln) + '</text:p>'; }).join('');
+                        var oContent = '<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" office:version="1.2"><office:body><office:text>' + oPs + '</office:text></office:body></office:document-content>';
+                        if (window.JSZip) {
+                            var oz = new window.JSZip();
+                            oz.file('mimetype', 'application/vnd.oasis.opendocument.text', { compression: 'STORE' });
+                            oz.file('META-INF/manifest.xml', '<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>');
+                            oz.file('content.xml', oContent);
+                            return await oz.generateAsync({ type: 'blob', mimeType: 'application/vnd.oasis.opendocument.text' });
+                        }
+                        return new Blob([oContent], { type: 'application/vnd.oasis.opendocument.text' });
+                    }
+                    if (fmt === 'md') {
+                        var mdOut = [];
+                        function toMd(node) {
+                            if (!node) return '';
+                            if (node.nodeType === 3) return node.nodeValue || '';
+                            if (node.nodeType !== 1) return '';
+                            var t = node.tagName.toUpperCase();
+                            var ch = [].map.call(node.childNodes, toMd).join('');
+                            if (/^H[1-6]$/.test(t)) return '\n' + '#'.repeat(+t[1]) + ' ' + ch.trim() + '\n\n';
+                            if (t === 'STRONG' || t === 'B') return '**' + ch + '**';
+                            if (t === 'EM' || t === 'I') return '*' + ch + '*';
+                            if (t === 'CODE') return '`' + ch + '`';
+                            if (t === 'A') return '[' + ch + '](' + (node.getAttribute('href') || '') + ')';
+                            if (t === 'LI') return '- ' + ch.trim() + '\n';
+                            if (t === 'BR') return '  \n';
+                            if (t === 'P' || t === 'DIV' || t === 'BLOCKQUOTE') return (t === 'BLOCKQUOTE' ? '> ' : '') + ch.trim() + '\n\n';
+                            return ch;
+                        }
+                        if (dPage) mdOut.push(toMd(dPage));
+                        var mdText = mdOut.join('').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+                        return new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+                    }
                     return null;
                 }
 
                 async function doSaveInSelectedFolder(forceNativePicker, targetDir) {
                     var rawNm = (nameInp.value || '').trim() || curBaseName || (isPptx ? 'Presentation' : 'Document');
                     var fmt = typeSel.value || (isPptx ? 'pptx' : 'docx');
-                    var extOut = (fmt === 'pptx-pic' || fmt === 'pptx-strict') ? 'pptx' : fmt;
-                    var baseNm = rawNm.replace(/\.(docx|pptx|pptm|ppt|pdf|xps|potx|potm|pot|thmx|ppsx|ppsm|pps|ppam|xml|mp4|wmv|gif|jpe?g|png|tiff?|bmp|wmf|emf|svg|rtf|odp|html|txt)$/i, '');
+                    var extOut = (fmt === 'pptx-pic' || fmt === 'pptx-strict') ? 'pptx'
+                        : (fmt === 'docx-strict') ? 'docx'
+                        : (fmt === 'html-filtered') ? 'html'
+                        : (fmt === 'xml2003') ? 'xml'
+                        : fmt;
+                    var baseNm = rawNm.replace(/\.(docx|docm|doc|dotx|dotm|dot|mht|mhtml|odt|md|pptx|pptm|ppt|pdf|xps|potx|potm|pot|thmx|ppsx|ppsm|pps|ppam|xml|mp4|wmv|gif|jpe?g|png|tiff?|bmp|wmf|emf|svg|rtf|odp|html?|txt)$/i, '');
                     var fullNm = baseNm + '.' + extOut;
                     if (fmt === 'pdf') {
                         closeBs();
@@ -35701,7 +36848,10 @@ var sc = $('docscroll'), VB = {}, V = {
                                 xps: 'application/vnd.ms-xpsdocument', xml: 'application/xml', odp: 'application/vnd.oasis.opendocument.presentation',
                                 mp4: 'video/mp4', wmv: 'video/x-ms-wmv', gif: 'image/gif', jpg: 'image/jpeg', png: 'image/png',
                                 tif: 'image/tiff', bmp: 'image/bmp', wmf: 'image/wmf', emf: 'image/emf', svg: 'image/svg+xml',
-                                html: 'text/html', txt: 'text/plain', rtf: 'application/rtf'
+                                html: 'text/html', txt: 'text/plain', rtf: 'application/rtf',
+                                docm: 'application/vnd.ms-word.document.macroEnabled.12', doc: 'application/msword',
+                                dotx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.template', dotm: 'application/vnd.ms-word.template.macroEnabled.12',
+                                dot: 'application/msword', mht: 'message/rfc822', odt: 'application/vnd.oasis.opendocument.text', md: 'text/markdown'
                             };
                             var nh = await window.showSaveFilePicker({ suggestedName: fullNm, types: [{ description: typeSel.options[typeSel.selectedIndex].text, accept: (function () { var o = {}; o[mimeMap[extOut] || 'application/octet-stream'] = ['.' + extOut]; return o; })() }] });
                             await dWrite(nh, blob);
@@ -35926,128 +37076,927 @@ var sc = $('docscroll'), VB = {}, V = {
             else if (curTab === 'options') {
                 stopSysMon();
                 pane.style.maxWidth = '1180px';
-                var STABS = [
-                    ['Appearance', 'Appearance', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'],
-                    ['Sound', 'Sound', '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>'],
-                    ['Quick access', 'Quick Access', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
-                    ['Documents', 'Documents', '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'],
-                    ['Media', 'Gallery & Playback', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>'],
-                    ['System', 'System & RAM', '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>'],
-                    ['Other', 'Other', '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'],
-                    ['Legal', 'Legal & About', '<path d="M12 2l7 4v6c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>']
-                ];
+                var inDocsNow = !!($('docs') && !$('docs').hidden && d);
+                var isDocOrPdf = inDocsNow && !isPptx;
+                var OFFICE_CATS = { General: 1, Display: 1, Proofing: 1, Save: 1, Language: 1, Accessibility: 1, Advanced: 1, CustomizeRibbon: 1, QuickAccessToolbar: 1 };
+                if (!inDocsNow && OFFICE_CATS[curSetCat]) curSetCat = 'Appearance';
+                if (isPptx && curSetCat === 'Display') curSetCat = 'General';
+                var STAB_GROUPS = [];
+                if (isPptx) {
+                    STAB_GROUPS.push({ grp: 'Presentation (PPTX)', tabs: [
+                        ['General', 'General', '<rect x="3" y="4" width="18" height="16"/><path d="M7 9h10M7 13h6"/>'],
+                        ['Proofing', 'Proofing', '<path d="M4 17l3-9 3 9M5 14h4M14 14l2 2 4-5"/>'],
+                        ['Save', 'Save & Recovery', '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>'],
+                        ['Language', 'Language', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'],
+                        ['Accessibility', 'Accessibility', '<circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v5m-3 7 3-7 3 7"/>'],
+                        ['Advanced', 'Advanced', '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>'],
+                        ['CustomizeRibbon', 'Customize Ribbon', '<rect x="3" y="4" width="18" height="5"/><rect x="3" y="12" width="8" height="8"/><rect x="13" y="12" width="8" height="8"/>'],
+                        ['QuickAccessToolbar', 'Quick Access Toolbar', '<rect x="3" y="4" width="18" height="4"/><path d="M6 12h12M6 16h8"/>']
+                    ]});
+                } else if (isDocOrPdf) {
+                    STAB_GROUPS.push({ grp: d.kind === 'pdf' ? 'Document (PDF)' : 'Document (DOCX)', tabs: [
+                        ['General', 'General', '<rect x="3" y="4" width="18" height="16"/><path d="M7 9h10M7 13h6"/>'],
+                        ['Display', 'Display', '<rect x="2" y="4" width="20" height="14"/><path d="M8 20h8M12 18v2"/>'],
+                        ['Proofing', 'Proofing', '<path d="M4 17l3-9 3 9M5 14h4M14 14l2 2 4-5"/>'],
+                        ['Save', 'Save & Recovery', '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>'],
+                        ['Language', 'Language', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'],
+                        ['Accessibility', 'Accessibility', '<circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v5m-3 7 3-7 3 7"/>'],
+                        ['Advanced', 'Advanced', '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>'],
+                        ['CustomizeRibbon', 'Customize Ribbon', '<rect x="3" y="4" width="18" height="5"/><rect x="3" y="12" width="8" height="8"/><rect x="13" y="12" width="8" height="8"/>'],
+                        ['QuickAccessToolbar', 'Quick Access Toolbar', '<rect x="3" y="4" width="18" height="4"/><path d="M6 12h12M6 16h8"/>']
+                    ]});
+                }
+                STAB_GROUPS.push(
+                    { grp: 'Workspace', tabs: [
+                        ['Appearance', 'Appearance', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'],
+                        ['Sound', 'Sound', '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>'],
+                        ['Quick access', 'Quick Access', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+                        ['Documents', 'Documents', '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>']
+                    ]},
+                    { grp: 'Media & System', tabs: [
+                        ['Media', 'Gallery & Playback', '<rect x="3" y="4" width="18" height="16"/><path d="M10 9l5 3-5 3z"/>'],
+                        ['System', 'System & RAM', '<rect x="4" y="4" width="16" height="16"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>'],
+                        ['Other', 'Other', '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'],
+                        ['Legal', 'Legal & About', '<path d="M12 2l7 4v6c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>']
+                    ]}
+                );
                 var lsCount = 0; try { lsCount = localStorage.length } catch (e) {}
+                var CHEV_S = '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
+                var navHtml = STAB_GROUPS.map(function (g) {
+                    return '<div class="fbs-setnav-grp">' + g.grp + '</div>' + g.tabs.map(function (t) {
+                        return '<button type="button" role="tab" class="fbs-stab' + (curSetCat === t[0] ? ' on' : '') + '" data-scat="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg><span>' + t[1] + '</span></button>';
+                    }).join('');
+                }).join('');
+
                 pane.innerHTML =
                     '<div class="fbs-hdr">' +
                         '<h1 class="fbs-h1">Settings</h1>' +
-                        '<div class="fbs-srch">' + IC.search + '<input type="search" id="fbs-sq" placeholder="Search all settings (sound, theme, privacy, licenses\u2026)"></div>' +
+                        '<div class="fbs-srch">' + IC.search + '<input type="search" id="fbs-sq" placeholder="Search all settings (spellcheck, ribbon, theme, save, privacy\u2026)"></div>' +
                     '</div>' +
-                    '<div class="fbs-settabs" role="tablist">' +
-                        STABS.map(function (t) {
-                            return '<button type="button" role="tab" class="fbs-stab' + (curSetCat === t[0] ? ' on' : '') + '" data-scat="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg><span>' + t[1] + '</span></button>';
-                        }).join('') +
-                    '</div>' +
-                    '<div class="fbs-sys" id="fbs-sys"' + (curSetCat === 'System' ? '' : ' hidden') + '>' +
-                        '<div class="fbs-sys-top">' +
-                            '<h3><span class="fbs-sys-dot"></span>System &amp; Website Resource Monitor</h3>' +
-                            '<span style="font-size:12px;color:var(--mdh-muted,var(--mute))" id="fbs-sys-sub">Updating live every 1s</span>' +
-                        '</div>' +
-                        '<div class="fbs-sys-grid">' +
-                            '<div class="fbs-metric"><div class="ml">Website RAM (JS Heap)</div><div class="mv" id="sys-ram">\u2014</div><div class="ms" id="sys-ram-s">Measuring\u2026</div><div class="fbs-bar"><i id="sys-ram-b" style="width:0%"></i></div></div>' +
-                            '<div class="fbs-metric"><div class="ml">System &amp; CPU</div><div class="mv" id="sys-cpu">\u2014</div><div class="ms" id="sys-cpu-s">Detecting\u2026</div><div class="fbs-bar"><i id="sys-cpu-b" style="width:40%"></i></div></div>' +
-                            '<div class="fbs-metric"><div class="ml">Frame Rate</div><div class="mv" id="sys-fps">\u2014</div><div class="ms" id="sys-fps-s">UI smoothness</div><div class="fbs-bar"><i id="sys-fps-b" style="width:100%"></i></div></div>' +
-                            '<div class="fbs-metric"><div class="ml">Storage &amp; Session</div><div class="mv" id="sys-sto">\u2014</div><div class="ms" id="sys-sto-s">Calculating\u2026</div><div class="fbs-bar"><i id="sys-sto-b" style="width:0%"></i></div></div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="fbs-leg" id="fbs-leg"' + (curSetCat === 'Legal' ? '' : ' hidden') + '>' +
-                        '<div class="fbs-leg-hero">' +
-                            '<span class="fbs-leg-badge"><svg viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>' +
-                            '<div>' +
-                                '<h3>Mediadesk <span class="fbs-leg-ver">Local-First Web App</span><span class="fbs-leg-ver">Independent Project</span></h3>' +
-                                '<p><b>Trademark Notice:</b> Mediadesk is an independent application and is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. Product names and file format references (such as Word, PowerPoint, Excel, .docx, .pptx, .xlsx) are trademarks of their respective owners.</p>' +
-                            '</div>' +
-                        '</div>' +
-                        '<div class="fbs-leg-grid">' +
-                            '<section class="fbs-leg-card">' +
-                                '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h4>Privacy Policy</h4></div>' +
-                                '<ul class="fbs-leg-ul">' +
-                                    '<li><b>100% Local Processing:</b> Your documents, presentations, PDFs, and media are processed locally in your browser. Mediadesk does not upload your files to any remote server.</li>' +
-                                    '<li><b>Device Storage:</b> Preferences, recent file references, favorites, and folder handles are stored only on your device using browser <code>localStorage</code> and <code>IndexedDB</code> (<code>md-saveas-db</code>).</li>' +
-                                    '<li><b>External Requests:</b> Loads UI typography from Google Fonts (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>) and optional on-demand open-source libraries (JSZip, PDF.js, pdf-lib, docx-preview) when opening or exporting files.</li>' +
-                                    '<li><b>No Ads or Tracking:</b> Mediadesk uses no advertising cookies, behavioral analytics, or user accounts.</li>' +
-                                '</ul>' +
-                            '</section>' +
-                            '<section class="fbs-leg-card">' +
-                                '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><h4>Terms of Service</h4></div>' +
-                                '<ul class="fbs-leg-ul">' +
-                                    '<li><b>Provided "As-Is":</b> Mediadesk is provided free of charge, "as is", without warranties or guarantees of any kind, express or implied.</li>' +
-                                    '<li><b>Your Files &amp; Backups:</b> Because files remain locally on your device, you are responsible for saving and backing up important work. Mediadesk is not liable for data loss or browser crashes.</li>' +
-                                    '<li><b>Format Compatibility:</b> Common <code>.docx</code>, <code>.pptx</code>, <code>.pdf</code>, and <code>.xlsx</code> features are supported on a best-effort basis; exact visual parity with desktop Office suites is not guaranteed.</li>' +
-                                '</ul>' +
-                            '</section>' +
-                            '<section class="fbs-leg-card">' +
-                                '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v5m-3 7 3-7 3 7"/></svg><h4>Accessibility &amp; Media Assets</h4></div>' +
-                                '<ul class="fbs-leg-ul">' +
-                                    '<li><b>Keyboard Navigation:</b> Full <code>Alt</code> KeyTips across DOCX, PPTX, and File Backstage, plus standard editing shortcuts.</li>' +
-                                    '<li><b>Alt Text &amp; Contrast:</b> Built-in Alt Text editor for slide objects and 8 selectable light/dark/high-contrast themes.</li>' +
-                                    '<li><b>Icons &amp; Graphics:</b> UI icons, theme previews, patterns, and textures are procedurally generated SVG/Canvas assets created for Mediadesk — no unlicensed stock media is bundled.</li>' +
-                                '</ul>' +
-                            '</section>' +
-                            '<section class="fbs-leg-card">' +
-                                '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><h4>Your Data &amp; Deletion</h4></div>' +
-                                '<ul class="fbs-leg-ul">' +
-                                    '<li><b>Full Local Control:</b> You can erase all saved settings, recent lists, favorites, and remembered folder permissions stored by Mediadesk at any time.</li>' +
-                                    '<li><b>Stored Locally Now:</b> <span id="fbs-leg-stat">' + lsCount + ' preference keys in localStorage \u00b7 IndexedDB folder cache</span>.</li>' +
-                                '</ul>' +
-                                '<div class="fbs-leg-delrow">' +
-                                    '<div><b style="font-size:13px;color:var(--mdh-text,var(--ink))">Clear all local data</b><small>Wipes localStorage preferences, favorites, and saved folder handles (does not delete files on your PC)</small></div>' +
-                                    '<button type="button" class="fbs-leg-delbtn" id="fbs-leg-clear"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.2h11M6 4.2V2.6h4v1.6M4.2 4.2l.6 9.2h6.4l.6-9.2"/></svg><span>Clear local data</span></button>' +
+                    '<div class="fbs-setlayout">' +
+                        '<aside class="fbs-setnav fbs-settabs" role="tablist">' + navHtml + '</aside>' +
+                        '<div class="fbs-setbody">' +
+                            '<div id="fbs-oprefs" hidden></div>' +
+                            '<div class="fbs-sys" id="fbs-sys"' + (curSetCat === 'System' ? '' : ' hidden') + '>' +
+                                '<div class="fbs-sys-top">' +
+                                    '<h3><span class="fbs-sys-dot"></span>System &amp; Website Resource Monitor</h3>' +
+                                    '<span style="font-size:12px;color:var(--mdh-muted,var(--mute))" id="fbs-sys-sub">Updating live every 1s</span>' +
                                 '</div>' +
-                            '</section>' +
+                                '<div class="fbs-sys-grid">' +
+                                    '<div class="fbs-metric"><div class="ml">Website RAM (JS Heap)</div><div class="mv" id="sys-ram">\u2014</div><div class="ms" id="sys-ram-s">Measuring\u2026</div><div class="fbs-bar"><i id="sys-ram-b" style="width:0%"></i></div></div>' +
+                                    '<div class="fbs-metric"><div class="ml">System &amp; CPU</div><div class="mv" id="sys-cpu">\u2014</div><div class="ms" id="sys-cpu-s">Detecting\u2026</div><div class="fbs-bar"><i id="sys-cpu-b" style="width:40%"></i></div></div>' +
+                                    '<div class="fbs-metric"><div class="ml">Frame Rate</div><div class="mv" id="sys-fps">\u2014</div><div class="ms" id="sys-fps-s">UI smoothness</div><div class="fbs-bar"><i id="sys-fps-b" style="width:100%"></i></div></div>' +
+                                    '<div class="fbs-metric"><div class="ml">Storage &amp; Session</div><div class="mv" id="sys-sto">\u2014</div><div class="ms" id="sys-sto-s">Calculating\u2026</div><div class="fbs-bar"><i id="sys-sto-b" style="width:0%"></i></div></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="fbs-leg" id="fbs-leg"' + (curSetCat === 'Legal' ? '' : ' hidden') + '>' +
+                                '<div class="fbs-leg-hero">' +
+                                    '<span class="fbs-leg-badge"><svg viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>' +
+                                    '<div>' +
+                                        '<h3>Mediadesk <span class="fbs-leg-ver">Local-First Web App</span><span class="fbs-leg-ver">Independent Project</span></h3>' +
+                                        '<p><b>Trademark Notice:</b> Mediadesk is an independent application and is not affiliated with, endorsed by, or sponsored by Microsoft Corporation. Product names and file format references (such as Word, PowerPoint, Excel, .docx, .pptx, .xlsx) are trademarks of their respective owners.</p>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="fbs-leg-grid">' +
+                                    '<section class="fbs-leg-card">' +
+                                        '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h4>Privacy Policy</h4></div>' +
+                                        '<ul class="fbs-leg-ul">' +
+                                            '<li><b>100% Local Processing:</b> Your documents, presentations, PDFs, and media are processed locally in your browser. Mediadesk does not upload your files to any remote server.</li>' +
+                                            '<li><b>Device Storage:</b> Preferences, recent file references, favorites, and folder handles are stored only on your device using browser <code>localStorage</code> and <code>IndexedDB</code> (<code>md-saveas-db</code>).</li>' +
+                                            '<li><b>External Requests:</b> Loads UI typography from Google Fonts (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>) and optional on-demand open-source libraries (JSZip, PDF.js, pdf-lib, docx-preview) when opening or exporting files.</li>' +
+                                            '<li><b>No Ads or Tracking:</b> Mediadesk uses no advertising cookies, behavioral analytics, or user accounts.</li>' +
+                                        '</ul>' +
+                                    '</section>' +
+                                    '<section class="fbs-leg-card">' +
+                                        '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><h4>Terms of Service</h4></div>' +
+                                        '<ul class="fbs-leg-ul">' +
+                                            '<li><b>Provided "As-Is":</b> Mediadesk is provided free of charge, "as is", without warranties or guarantees of any kind, express or implied.</li>' +
+                                            '<li><b>Your Files &amp; Backups:</b> Because files remain locally on your device, you are responsible for saving and backing up important work. Mediadesk is not liable for data loss or browser crashes.</li>' +
+                                            '<li><b>Format Compatibility:</b> Common <code>.docx</code>, <code>.pptx</code>, <code>.pdf</code>, and <code>.xlsx</code> features are supported on a best-effort basis; exact visual parity with desktop Office suites is not guaranteed.</li>' +
+                                        '</ul>' +
+                                    '</section>' +
+                                    '<section class="fbs-leg-card">' +
+                                        '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v5m-3 7 3-7 3 7"/></svg><h4>Accessibility &amp; Media Assets</h4></div>' +
+                                        '<ul class="fbs-leg-ul">' +
+                                            '<li><b>Keyboard Navigation:</b> Full <code>Alt</code> KeyTips across DOCX, PPTX, and File Backstage, plus standard editing shortcuts.</li>' +
+                                            '<li><b>Alt Text &amp; Contrast:</b> Built-in Alt Text editor for slide objects and 8 selectable light/dark/high-contrast themes.</li>' +
+                                            '<li><b>Icons &amp; Graphics:</b> UI icons, theme previews, patterns, and textures are procedurally generated SVG/Canvas assets created for Mediadesk — no unlicensed stock media is bundled.</li>' +
+                                        '</ul>' +
+                                    '</section>' +
+                                    '<section class="fbs-leg-card">' +
+                                        '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><h4>Your Data &amp; Deletion</h4></div>' +
+                                        '<ul class="fbs-leg-ul">' +
+                                            '<li><b>Full Local Control:</b> You can erase all saved settings, recent lists, favorites, and remembered folder permissions stored by Mediadesk at any time.</li>' +
+                                            '<li><b>Stored Locally Now:</b> <span id="fbs-leg-stat">' + lsCount + ' preference keys in localStorage \u00b7 IndexedDB folder cache</span>.</li>' +
+                                        '</ul>' +
+                                        '<div class="fbs-leg-delrow">' +
+                                            '<div><b style="font-size:13px;color:var(--mdh-text,var(--ink))">Clear all local data</b><small>Wipes localStorage preferences, favorites, and saved folder handles (does not delete files on your PC)</small></div>' +
+                                            '<button type="button" class="fbs-leg-delbtn" id="fbs-leg-clear"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.2h11M6 4.2V2.6h4v1.6M4.2 4.2l.6 9.2h6.4l.6-9.2"/></svg><span>Clear local data</span></button>' +
+                                        '</div>' +
+                                    '</section>' +
+                                '</div>' +
+                                '<section class="fbs-leg-card">' +
+                                    '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg><h4>Third-Party Libraries &amp; Open-Source Licenses</h4></div>' +
+                                    '<table class="fbs-leg-tbl">' +
+                                        '<thead><tr><th>Library / Resource</th><th>Purpose</th><th>License</th></tr></thead>' +
+                                        '<tbody>' +
+                                            '<tr><td><b>Instrument Sans (Google Fonts)</b></td><td>UI typography stylesheet</td><td><span class="fbs-leg-lic">SIL OFL-1.1</span></td></tr>' +
+                                            '<tr><td><b>JSZip</b></td><td>Reading &amp; writing <code>.docx</code> and <code>.pptx</code> archives</td><td><span class="fbs-leg-lic">MIT / GPLv3</span></td></tr>' +
+                                            '<tr><td><b>PDF.js (Mozilla)</b></td><td>Client-side PDF rendering</td><td><span class="fbs-leg-lic">Apache-2.0</span></td></tr>' +
+                                            '<tr><td><b>pdf-lib</b></td><td>Client-side PDF creation &amp; editing</td><td><span class="fbs-leg-lic">MIT</span></td></tr>' +
+                                            '<tr><td><b>docx-preview</b></td><td>Faithful Word layout rendering</td><td><span class="fbs-leg-lic">MIT</span></td></tr>' +
+                                            '<tr><td><b>SheetJS (xlsx)</b></td><td>Spreadsheet viewing &amp; parsing</td><td><span class="fbs-leg-lic">Apache-2.0</span></td></tr>' +
+                                        '</tbody>' +
+                                    '</table>' +
+                                '</section>' +
+                            '</div>' +
+                            '<div id="fbs-setwrap" class="fbs-setwrap"></div>' +
+                            '<div id="fbs-ctheme" hidden></div>' +
                         '</div>' +
-                        '<section class="fbs-leg-card">' +
-                            '<div class="fbs-leg-chd"><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg><h4>Third-Party Libraries &amp; Open-Source Licenses</h4></div>' +
-                            '<table class="fbs-leg-tbl">' +
-                                '<thead><tr><th>Library / Resource</th><th>Purpose</th><th>License</th></tr></thead>' +
-                                '<tbody>' +
-                                    '<tr><td><b>Instrument Sans (Google Fonts)</b></td><td>UI typography stylesheet</td><td><span class="fbs-leg-lic">SIL OFL-1.1</span></td></tr>' +
-                                    '<tr><td><b>JSZip</b></td><td>Reading &amp; writing <code>.docx</code> and <code>.pptx</code> archives</td><td><span class="fbs-leg-lic">MIT / GPLv3</span></td></tr>' +
-                                    '<tr><td><b>PDF.js (Mozilla)</b></td><td>Client-side PDF rendering</td><td><span class="fbs-leg-lic">Apache-2.0</span></td></tr>' +
-                                    '<tr><td><b>pdf-lib</b></td><td>Client-side PDF creation &amp; editing</td><td><span class="fbs-leg-lic">MIT</span></td></tr>' +
-                                    '<tr><td><b>docx-preview</b></td><td>Faithful Word layout rendering</td><td><span class="fbs-leg-lic">MIT</span></td></tr>' +
-                                    '<tr><td><b>SheetJS (xlsx)</b></td><td>Spreadsheet viewing &amp; parsing</td><td><span class="fbs-leg-lic">Apache-2.0</span></td></tr>' +
-                                '</tbody>' +
-                            '</table>' +
-                        '</section>' +
-                    '</div>' +
-                    '<div id="fbs-setwrap" class="fbs-setwrap"></div>';
+                    '</div>';
                 main.innerHTML = ''; main.appendChild(pane);
-                var sw = pane.querySelector('#fbs-setwrap'), sq = pane.querySelector('#fbs-sq'), sysBox = pane.querySelector('#fbs-sys'), legBox = pane.querySelector('#fbs-leg');
+                var sw = pane.querySelector('#fbs-setwrap'), sq = pane.querySelector('#fbs-sq'), sysBox = pane.querySelector('#fbs-sys'), legBox = pane.querySelector('#fbs-leg'), opBox = pane.querySelector('#fbs-oprefs'), ctBox = pane.querySelector('#fbs-ctheme');
+
+                /* Custom Theme Studio renderer inside Appearance */
+                var CTH_PRESETS = [
+                    { n: 'Rose Noir', mode: 'dark', bg: '#0f111a', panel: '#161926', card: '#1d2233', accent: '#ec4899', icoAcc: '#f472b6', ink: '#f1f5f9', mute: '#94a3b8', line: '#2a3147' },
+                    { n: 'Cyber Neon', mode: 'dark', bg: '#090b12', panel: '#101422', card: '#171d30', accent: '#06b6d4', icoAcc: '#a855f7', ink: '#f8fafc', mute: '#94a3b8', line: '#232c45' },
+                    { n: 'Royal Velvet', mode: 'dark', bg: '#110e1c', panel: '#1a152b', card: '#241e3b', accent: '#8b5cf6', icoAcc: '#c084fc', ink: '#f5f3ff', mute: '#a78bfa', line: '#362d59' },
+                    { n: 'Sunset Gold', mode: 'dark', bg: '#14100d', panel: '#1e1712', card: '#292019', accent: '#f59e0b', icoAcc: '#fbbf24', ink: '#fef3c7', mute: '#a8a29e', line: '#3f3228' },
+                    { n: 'Matcha Cream', mode: 'light', bg: '#f4f5ef', panel: '#ffffff', card: '#ecefe4', accent: '#15803d', icoAcc: '#16a34a', ink: '#1c241b', mute: '#5c6b5a', line: '#d4dbc8' },
+                    { n: 'Arctic Mist', mode: 'light', bg: '#f0f6fb', panel: '#ffffff', card: '#e5eff8', accent: '#0284c7', icoAcc: '#0ea5e9', ink: '#0f172a', mute: '#64748b', line: '#cbd9e8' }
+                ];
+                var CTH_FIELDS = [
+                    ['bg', 'App Background', 'Main workspace & canvas backdrop'],
+                    ['panel', 'Sidebar & Panels', 'File rail, Settings sidebar, header'],
+                    ['card', 'Cards & Ribbon', 'Ribbon body, cards, menus & inputs'],
+                    ['accent', 'Accent & Selection', 'Active tabs, sidebar border & switches'],
+                    ['icoAcc', 'All Tab Icons Color', 'DOCX, PPTX & PDF ribbon icon strokes'],
+                    ['ink', 'Main Text', 'Headings, tab names & labels'],
+                    ['mute', 'Muted Text', 'Subtitles, hints & timestamps'],
+                    ['line', 'Borders & Dividers', 'Card outlines & separator lines']
+                ];
+                function renderCustomThemeStudio() {
+                    if (!ctBox || !window.__mdCustomTheme) return;
+                    var c = window.__mdCustomTheme.get();
+                    var isCustomActive = document.documentElement.dataset.theme === 'custom';
+                    var glow = hexToRgba(c.accent, c.mode === 'light' ? 0.14 : 0.18);
+                    var icoSoft = hexToRgba(c.icoAcc, c.mode === 'light' ? 0.16 : 0.22);
+
+                    ctBox.innerHTML =
+                        '<section class="fbs-psec">' +
+                            '<div class="fbs-psec-hd">' +
+                                '<svg viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 1 0 0 19h1.4a2.2 2.2 0 0 0 1.6-3.7 1.8 1.8 0 0 1 1.3-3h1.4A3.3 3.3 0 0 0 21 11.5C21 6.5 17 2.5 12 2.5z"/><circle cx="7.5" cy="10.5" r="1.2"/><circle cx="11.5" cy="7.5" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/></svg>' +
+                                '<h3>Custom Theme Studio</h3>' +
+                                (isCustomActive ? '<span class="fbs-htag restored" style="margin-left:4px">Active</span>' : '') +
+                                '<div style="margin-left:auto;display:flex;gap:8px;align-items:center">' +
+                                    '<div class="fbs-pselw"><select class="fbs-psel" id="cth-mode" style="min-width:110px">' +
+                                        '<option value="dark"' + (c.mode !== 'light' ? ' selected' : '') + '>Dark Base</option>' +
+                                        '<option value="light"' + (c.mode === 'light' ? ' selected' : '') + '>Light Base</option>' +
+                                    '</select>' + CHEV_S + '</div>' +
+                                    '<button type="button" class="fbs-pbtn" id="cth-reset">Reset</button>' +
+                                    '<button type="button" class="fbs-pbtn pri" id="cth-apply">' + (isCustomActive ? 'Applied' : 'Apply Custom Theme') + '</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="cth-presets">' +
+                                CTH_PRESETS.map(function (p, i) {
+                                    return '<button type="button" class="cth-pre" data-cth-pre="' + i + '"><span class="cth-dots"><i style="background:' + p.bg + '"></i><i style="background:' + p.accent + '"></i><i style="background:' + p.icoAcc + '"></i></span><span>' + escH(p.n) + '</span></button>';
+                                }).join('') +
+                            '</div>' +
+                            /* Live Mini-App Preview */
+                            '<div class="cth-prev" id="cth-prev" style="background:' + c.bg + ';border-color:' + c.line + ';color:' + c.ink + '">' +
+                                '<div class="cth-pside" style="background:' + c.panel + ';border-right-color:' + c.line + '">' +
+                                    '<div class="cth-pside-it" style="background:' + glow + ';color:' + c.accent + ';box-shadow:inset 3px 0 0 ' + c.accent + ';font-weight:600"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20H4z"/></svg><span>Home</span></div>' +
+                                    '<div class="cth-pside-it" style="color:' + c.ink + '"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Info</span></div>' +
+                                    '<div class="cth-pside-it" style="color:' + c.ink + '"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M12 7v5l3.5 2"/></svg><span>History</span></div>' +
+                                    '<div class="cth-pside-it" style="color:' + c.mute + '"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/></svg><span>Save As</span></div>' +
+                                '</div>' +
+                                '<div class="cth-pmain">' +
+                                    '<div class="cth-ptabs" style="background:' + c.panel + ';border-bottom-color:' + c.line + '">' +
+                                        '<span class="cth-ptab" style="color:' + c.mute + '">File</span>' +
+                                        '<span class="cth-ptab" style="color:' + c.ink + ';box-shadow:inset 0 -2px 0 ' + c.accent + '">Home</span>' +
+                                        '<span class="cth-ptab" style="color:' + c.mute + '">Insert</span>' +
+                                        '<span class="cth-ptab" style="color:' + c.mute + '">Design</span>' +
+                                    '</div>' +
+                                    '<div class="cth-prib" style="background:' + c.card + ';border-bottom-color:' + c.line + '">' +
+                                        '<div class="cth-pico" style="color:' + c.ink + '"><svg viewBox="0 0 24 24" stroke="' + c.icoAcc + '"><rect x="6" y="5" width="12" height="16" fill="' + icoSoft + '"/><path d="M9 5V3h6v2"/></svg><span>Paste</span></div>' +
+                                        '<div class="cth-pico" style="color:' + c.ink + '"><svg viewBox="0 0 24 24" stroke="' + c.icoAcc + '"><rect x="3" y="4" width="18" height="16" fill="' + icoSoft + '"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/></svg><span>Table</span></div>' +
+                                        '<div class="cth-pico" style="color:' + c.ink + '"><svg viewBox="0 0 24 24" stroke="' + c.icoAcc + '"><rect x="3" y="4" width="18" height="16" fill="' + icoSoft + '"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4 4-3-3-6 6"/></svg><span>Picture</span></div>' +
+                                        '<div class="cth-pico" style="color:' + c.ink + '"><svg viewBox="0 0 24 24" stroke="' + c.icoAcc + '"><circle cx="9" cy="9" r="5" fill="' + icoSoft + '"/><rect x="11" y="11" width="9" height="9"/></svg><span>Shapes</span></div>' +
+                                        '<div class="cth-pico" style="color:' + c.ink + '"><svg viewBox="0 0 24 24" stroke="' + c.icoAcc + '"><rect x="3" y="4" width="18" height="16"/><path d="M8 9h8M12 9v7"/></svg><span>Text</span></div>' +
+                                    '</div>' +
+                                    '<div class="cth-pcanv" style="background:' + c.bg + '">' +
+                                        '<div class="cth-pcard" style="background:' + c.card + ';border-color:' + c.line + '">' +
+                                            '<div><div style="font-size:12px;font-weight:700;color:' + c.ink + '">Live Theme Preview</div><div style="font-size:10.5px;color:' + c.mute + ';margin-top:2px">Icons, tabs, selection &amp; panels update instantly</div></div>' +
+                                            '<div style="display:flex;align-items:center;gap:8px">' +
+                                                '<span style="width:28px;height:15px;border-radius:15px;background:' + c.accent + ';display:inline-flex;align-items:center;justify-content:flex-end;padding:2px;box-sizing:border-box"><i style="width:11px;height:11px;border-radius:50%;background:#fff;display:block"></i></span>' +
+                                                '<span style="padding:4px 10px;border-radius:2px;background:' + c.accent + ';color:#fff;font-size:10.5px;font-weight:600">Action</span>' +
+                                            '</div>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            /* Color Pickers Grid */
+                            '<div class="cth-grid">' +
+                                CTH_FIELDS.map(function (f) {
+                                    return '<div class="cth-row">' +
+                                        '<div class="cth-row-tx"><b>' + f[1] + '</b><small>' + f[2] + '</small></div>' +
+                                        '<div class="cth-pick"><span class="cth-hex" data-chex="' + f[0] + '">' + escH(c[f[0]]) + '</span><button type="button" class="cth-sw" data-cpk="' + f[0] + '" data-clbl="' + escH(f[1]) + '" aria-label="Pick ' + escH(f[1]) + '"><i style="background:' + escH(c[f[0]]) + '"></i></button></div>' +
+                                    '</div>';
+                                }).join('') +
+                            '</div>' +
+                        '</section>';
+
+                    function hexToRgbObj(hex) {
+                        var h = String(hex || '#3b82f6').replace('#', '');
+                        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+                        var n = parseInt(h, 16);
+                        if (isNaN(n)) return { r: 59, g: 130, b: 246 };
+                        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+                    }
+                    function rgbToHex(r, g, b) {
+                        return '#' + [r, g, b].map(function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); }).join('');
+                    }
+                    function rgbToHsv(r, g, b) {
+                        r /= 255; g /= 255; b /= 255;
+                        var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+                        var h = 0, s = max === 0 ? 0 : d / max, v = max;
+                        if (d !== 0) {
+                            if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+                            else if (max === g) h = ((b - r) / d + 2) * 60;
+                            else h = ((r - g) / d + 4) * 60;
+                        }
+                        return { h: h, s: s, v: v };
+                    }
+                    function hsvToRgb(h, s, v) {
+                        var c2 = v * s, x = c2 * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c2, r = 0, g = 0, b = 0;
+                        if (h < 60) { r = c2; g = x; } else if (h < 120) { r = x; g = c2; } else if (h < 180) { g = c2; b = x; }
+                        else if (h < 240) { g = x; b = c2; } else if (h < 300) { r = x; b = c2; } else { r = c2; b = x; }
+                        return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+                    }
+                    function applyFieldColor(fieldKey, hex) {
+                        c[fieldKey] = hex;
+                        var hx = ctBox.querySelector('[data-chex="' + fieldKey + '"]');
+                        if (hx) hx.textContent = hex;
+                        var swI = ctBox.querySelector('.cth-sw[data-cpk="' + fieldKey + '"] i');
+                        if (swI) swI.style.background = hex;
+                        window.__mdCustomTheme.save(c);
+                        var pv = ctBox.querySelector('#cth-prev');
+                        if (pv) {
+                            var g2 = hexToRgba(c.accent, c.mode === 'light' ? 0.14 : 0.18);
+                            var is2 = hexToRgba(c.icoAcc, c.mode === 'light' ? 0.16 : 0.22);
+                            pv.style.background = c.bg; pv.style.borderColor = c.line; pv.style.color = c.ink;
+                            var ps = pv.querySelector('.cth-pside'); if (ps) { ps.style.background = c.panel; ps.style.borderRightColor = c.line; }
+                            var pt = pv.querySelector('.cth-ptabs'); if (pt) { pt.style.background = c.panel; pt.style.borderBottomColor = c.line; }
+                            var pr = pv.querySelector('.cth-prib'); if (pr) { pr.style.background = c.card; pr.style.borderBottomColor = c.line; }
+                            var pc = pv.querySelector('.cth-pcanv'); if (pc) pc.style.background = c.bg;
+                            var pk = pv.querySelector('.cth-pcard'); if (pk) { pk.style.background = c.card; pk.style.borderColor = c.line; }
+                            pv.querySelectorAll('.cth-pico svg').forEach(function (sv) { sv.setAttribute('stroke', c.icoAcc); sv.querySelectorAll('[fill]').forEach(function (f) { f.setAttribute('fill', is2); }); });
+                            var actSide = pv.querySelector('.cth-pside-it'); if (actSide) { actSide.style.background = g2; actSide.style.color = c.accent; actSide.style.boxShadow = 'inset 3px 0 0 ' + c.accent; }
+                            var actTab = pv.querySelectorAll('.cth-ptab')[1]; if (actTab) { actTab.style.color = c.ink; actTab.style.boxShadow = 'inset 0 -2px 0 ' + c.accent; }
+                        }
+                    }
+                    function openModernColorPicker(anchor, fieldKey, label) {
+                        var old = $('cth-cpop'); if (old) old.remove();
+                        var initRgb = hexToRgbObj(c[fieldKey]);
+                        var hsv = rgbToHsv(initRgb.r, initRgb.g, initRgb.b);
+                        var MODERN_SWS = [
+                            '#090b12', '#0f172a', '#18181b', '#1e293b', '#f8fafc', '#ffffff', '#f5f0e6', '#e2e8f0',
+                            '#3b82f6', '#06b6d4', '#10b981', '#22c55e', '#f59e0b', '#f97316', '#ec4899', '#8b5cf6'
+                        ];
+                        var pop = document.createElement('div');
+                        pop.id = 'cth-cpop';
+                        pop.className = 'cth-cpop';
+                        pop.innerHTML =
+                            '<div class="cth-cp-hd"><span>' + escH(label) + '</span><button type="button" data-cp-x="1" style="border:0;background:none;color:var(--mdh-muted,var(--mute));cursor:pointer;font-size:15px;line-height:1">\u00d7</button></div>' +
+                            '<div class="cth-cp-sv" id="cth-sv"><span class="cth-cp-thumb" id="cth-svt"></span></div>' +
+                            '<div class="cth-cp-hrow">' +
+                                '<span class="cth-cp-dot" id="cth-dot"></span>' +
+                                '<div class="cth-cp-hue" id="cth-hue"><span class="cth-cp-hthumb" id="cth-huet"></span></div>' +
+                                (window.EyeDropper ? '<button type="button" class="cth-cp-eye" id="cth-eye" title="Pick color from screen"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5l-3-3-3 3 3 3 3-3zM14 7L5 16v3h3l9-9"/></svg></button>' : '') +
+                            '</div>' +
+                            '<div class="cth-cp-inrow">' +
+                                '<input type="text" class="cth-cp-hex" id="cth-hexin" maxlength="7" spellcheck="false">' +
+                                '<span class="cth-cp-rgb" id="cth-rgblbl"></span>' +
+                            '</div>' +
+                            '<div class="cth-cp-sws">' + MODERN_SWS.map(function (s) { return '<button type="button" class="cth-cp-sw" data-sw="' + s + '" style="background:' + s + '" title="' + s + '"></button>'; }).join('') + '</div>';
+                        el.appendChild(pop);
+
+                        var svEl = pop.querySelector('#cth-sv'), svT = pop.querySelector('#cth-svt');
+                        var huEl = pop.querySelector('#cth-hue'), huT = pop.querySelector('#cth-huet');
+                        var dotEl = pop.querySelector('#cth-dot'), hexIn = pop.querySelector('#cth-hexin'), rgbLbl = pop.querySelector('#cth-rgblbl');
+
+                        function syncUi(emit) {
+                            var rgb = hsvToRgb(hsv.h, hsv.s, hsv.v);
+                            var hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+                            svEl.style.backgroundColor = 'hsl(' + Math.round(hsv.h) + ', 100%, 50%)';
+                            svT.style.left = (hsv.s * 100) + '%';
+                            svT.style.top = ((1 - hsv.v) * 100) + '%';
+                            huT.style.left = ((hsv.h / 360) * 100) + '%';
+                            dotEl.style.background = hex;
+                            if (document.activeElement !== hexIn) hexIn.value = hex.toUpperCase();
+                            rgbLbl.textContent = rgb.r + ', ' + rgb.g + ', ' + rgb.b;
+                            if (emit) applyFieldColor(fieldKey, hex);
+                        }
+                        syncUi(false);
+
+                        function dragTrack(box, fn) {
+                            function move(ev) {
+                                var r = box.getBoundingClientRect();
+                                var x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+                                var y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
+                                fn(x, y);
+                            }
+                            box.addEventListener('pointerdown', function (ev) {
+                                ev.preventDefault();
+                                try { box.setPointerCapture(ev.pointerId); } catch (e) { }
+                                move(ev);
+                                function onMove(e2) { move(e2); }
+                                function onUp() { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); }
+                                window.addEventListener('pointermove', onMove);
+                                window.addEventListener('pointerup', onUp);
+                            });
+                        }
+                        dragTrack(svEl, function (x, y) { hsv.s = x; hsv.v = 1 - y; syncUi(true); });
+                        dragTrack(huEl, function (x) { hsv.h = x * 360; syncUi(true); });
+
+                        hexIn.oninput = function () {
+                            var v = hexIn.value.trim();
+                            if (!v.startsWith('#')) v = '#' + v;
+                            if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+                                var r2 = hexToRgbObj(v);
+                                hsv = rgbToHsv(r2.r, r2.g, r2.b);
+                                syncUi(true);
+                            }
+                        };
+                        pop.querySelectorAll('.cth-cp-sw[data-sw]').forEach(function (b) {
+                            b.onclick = function () {
+                                var r2 = hexToRgbObj(b.dataset.sw);
+                                hsv = rgbToHsv(r2.r, r2.g, r2.b);
+                                syncUi(true);
+                            };
+                        });
+                        var eyeBtn = pop.querySelector('#cth-eye');
+                        if (eyeBtn && window.EyeDropper) {
+                            eyeBtn.onclick = async function () {
+                                try {
+                                    var ed = new window.EyeDropper();
+                                    var res = await ed.open();
+                                    if (res && res.sRGBHex) {
+                                        var r2 = hexToRgbObj(res.sRGBHex);
+                                        hsv = rgbToHsv(r2.r, r2.g, r2.b);
+                                        syncUi(true);
+                                    }
+                                } catch (e) { }
+                            };
+                        }
+                        pop.querySelector('[data-cp-x]').onclick = function () { pop.remove(); };
+
+                        var ar = anchor.getBoundingClientRect(), pw = pop.offsetWidth || 254, ph = pop.offsetHeight || 290;
+                        var lx = Math.min(window.innerWidth - pw - 10, Math.max(8, ar.right - pw));
+                        var ty = (ar.bottom + 6 + ph > window.innerHeight - 10) ? Math.max(8, ar.top - ph - 6) : (ar.bottom + 6);
+                        pop.style.left = lx + 'px';
+                        pop.style.top = ty + 'px';
+                        setTimeout(function () {
+                            document.addEventListener('mousedown', function onOut(ev) {
+                                if (!pop.isConnected) { document.removeEventListener('mousedown', onOut, true); return; }
+                                if (pop.contains(ev.target) || anchor.contains(ev.target)) return;
+                                pop.remove();
+                                document.removeEventListener('mousedown', onOut, true);
+                            }, true);
+                        }, 0);
+                    }
+
+                    function updateLive(nextCfg, activate) {
+                        if (activate) window.__mdCustomTheme.apply(nextCfg);
+                        else window.__mdCustomTheme.save(nextCfg);
+                        renderCustomThemeStudio();
+                        if (activate && sw && window.__mdRenderSet) window.__mdRenderSet(sw, '', ['Appearance']);
+                    }
+                    ctBox.querySelectorAll('.cth-pre[data-cth-pre]').forEach(function (btn) {
+                        btn.onclick = function () {
+                            var p = CTH_PRESETS[+btn.dataset.cthPre];
+                            if (!p) return;
+                            var next = { mode: p.mode, bg: p.bg, panel: p.panel, card: p.card, accent: p.accent, icoAcc: p.icoAcc, ink: p.ink, mute: p.mute, line: p.line };
+                            updateLive(next, document.documentElement.dataset.theme === 'custom');
+                        };
+                    });
+                    var modeSel = ctBox.querySelector('#cth-mode');
+                    if (modeSel) modeSel.onchange = function () {
+                        c.mode = modeSel.value;
+                        updateLive(c, document.documentElement.dataset.theme === 'custom');
+                    };
+                    ctBox.querySelectorAll('.cth-sw[data-cpk]').forEach(function (btn) {
+                        btn.onclick = function (ev) {
+                            ev.stopPropagation();
+                            openModernColorPicker(btn, btn.dataset.cpk, btn.dataset.clbl || 'Pick Color');
+                        };
+                    });
+                    var apBtn = ctBox.querySelector('#cth-apply');
+                    if (apBtn) apBtn.onclick = function () {
+                        updateLive(c, true);
+                        toast('Custom theme applied!');
+                    };
+                    var rsBtn = ctBox.querySelector('#cth-reset');
+                    if (rsBtn) rsBtn.onclick = function () {
+                        var def = window.__mdCustomTheme.reset();
+                        renderCustomThemeStudio();
+                        toast('Custom theme reset to default');
+                    };
+                }
+
+                function togRow(key, title, desc) {
+                    return '<div class="fbs-prow" data-skey="' + escH((title + ' ' + desc).toLowerCase()) + '">' +
+                        '<div class="fbs-prow-tx"><b>' + escH(title) + '</b><small>' + escH(desc) + '</small></div>' +
+                        '<label class="fbs-ptog"><input type="checkbox" data-pk="' + key + '"' + (mdPrefs[key] ? ' checked' : '') + '><i></i></label>' +
+                    '</div>';
+                }
+                function selRow(key, title, desc, opts) {
+                    return '<div class="fbs-prow" data-skey="' + escH((title + ' ' + desc).toLowerCase()) + '">' +
+                        '<div class="fbs-prow-tx"><b>' + escH(title) + '</b><small>' + escH(desc) + '</small></div>' +
+                        '<div class="fbs-pselw"><select class="fbs-psel" data-pk="' + key + '">' +
+                            opts.map(function (o) { return '<option value="' + escH(o[0]) + '"' + (String(mdPrefs[key]) === String(o[0]) ? ' selected' : '') + '>' + escH(o[1]) + '</option>'; }).join('') +
+                        '</select>' + CHEV_S + '</div>' +
+                    '</div>';
+                }
+                function numRow(key, title, desc, min, max) {
+                    return '<div class="fbs-prow" data-skey="' + escH((title + ' ' + desc).toLowerCase()) + '">' +
+                        '<div class="fbs-prow-tx"><b>' + escH(title) + '</b><small>' + escH(desc) + '</small></div>' +
+                        '<input type="number" class="fbs-pinp" style="width:84px;text-align:center" data-pk="' + key + '" min="' + min + '" max="' + max + '" value="' + escH(mdPrefs[key]) + '">' +
+                    '</div>';
+                }
+                function txtRow(key, title, desc, w) {
+                    return '<div class="fbs-prow" data-skey="' + escH((title + ' ' + desc).toLowerCase()) + '">' +
+                        '<div class="fbs-prow-tx"><b>' + escH(title) + '</b><small>' + escH(desc) + '</small></div>' +
+                        '<input type="text" class="fbs-pinp" style="width:' + (w || 190) + 'px" data-pk="' + key + '" value="' + escH(mdPrefs[key]) + '">' +
+                    '</div>';
+                }
+
+                var crScope = isPptx ? 'pptx' : ((d && d.kind === 'pdf' && $('pdftools') && !$('pdftools').hidden) ? 'pdf' : 'docx');
+                var qatCat = window.__mdQatCat || 'Popular', qatSelL = '', qatSelR = '';
+                function renderOfficePrefs(cat, qv) {
+                    if (!opBox || !inDocsNow) { if (opBox) { opBox.hidden = true; opBox.innerHTML = ''; } return; }
+                    var sections = [];
+                    function want(c) { return qv ? true : (cat === c); }
+
+                    if (want('General')) {
+                        sections.push(
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h10M7 13h6"/></svg><h3>User Interface</h3><small>General</small></div>' +
+                                togRow('showMiniToolbar', 'Show Mini Toolbar on selection', 'Display quick formatting actions when selecting text in documents and slides.') +
+                                (isDocOrPdf ? togRow('enableLivePreview', 'Enable Live Preview', 'Preview font, color, and style changes live as you hover over options.') : '') +
+                                togRow('collapseRibbon', 'Collapse the ribbon automatically', 'Keep only tab names visible for more workspace until you click a tab.') +
+                                selRow('screenTipStyle', 'ScreenTip style', 'Choose how much detail appears when hovering over toolbar buttons.', [
+                                    ['full', 'Show full descriptions & shortcuts'],
+                                    ['short', 'Show short labels only'],
+                                    ['none', 'Don\u2019t show ScreenTips']
+                                ]) +
+                                (isDocOrPdf ? togRow('keepPageWhite', 'Never change the document page color', 'Keep document pages crisp white even when using dark Mediadesk themes.') : '') +
+                                togRow('showStartScreen', 'Show Start screen on launch', 'Open the Home dashboard when starting Mediadesk instead of a blank file.') +
+                            '</section>' +
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><h3>Personalize Mediadesk</h3><small>Author identity</small></div>' +
+                                txtRow('userName', 'Author / User name', 'Used for comments, document properties, and track changes.', 210) +
+                                txtRow('userInitials', 'Initials', 'Short author badge shown beside comments.', 84) +
+                            '</section>'
+                        );
+                    }
+                    if (isDocOrPdf && want('Display')) {
+                        sections.push(
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14"/><path d="M8 20h8M12 18v2"/></svg><h3>Page Display Options</h3><small>Display</small></div>' +
+                                togRow('showWhiteSpace', 'Show white space between pages in Print Layout view', 'Keep full top and bottom margins visible around pages.') +
+                                togRow('showHighlights', 'Show highlighter marks', 'Display colored text highlight shading in the document.') +
+                                togRow('showDocTooltips', 'Show document tooltips on hover', 'Display link URLs and comment previews when hovering.') +
+                            '</section>' +
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><path d="M13 4v16M17 4v16M13 4H9a4 4 0 0 0 0 8h4"/></svg><h3>Formatting Marks &amp; Printing</h3><small>DOCX / PDF</small></div>' +
+                                togRow('showParaMarks', 'Show paragraph marks (\u00b6)', 'Display pilcrow marks at the end of every paragraph.') +
+                                togRow('showAllMarks', 'Show all formatting marks', 'Always display non-printing formatting marks on screen.') +
+                                togRow('printBackgrounds', 'Print background colors and images', 'Preserve page background fills and colors when printing.') +
+                                togRow('printDocProps', 'Print document properties', 'Include title and author metadata when exporting or printing.') +
+                            '</section>'
+                        );
+                    }
+                    if (want('Proofing')) {
+                        var dictTags = (mdPrefs.customDict || []).map(function (w, i) {
+                            return '<span class="fbs-dict-tag"><span>' + escH(w) + '</span><button type="button" data-dict-rm="' + i + '" title="Remove word">\u00d7</button></span>';
+                        }).join('');
+                        sections.push(
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><path d="M4 17l3-9 3 9M5 14h4M14 14l2 2 4-5"/></svg><h3>Spelling &amp; Proofing</h3><small>Proofing</small></div>' +
+                                togRow('spellCheck', 'Check spelling as you type', 'Highlight misspelled words in DOCX documents and PPTX slide text boxes.') +
+                                togRow('ignoreUppercase', 'Ignore words in UPPERCASE', 'Skip acronyms like NASA, PDF, or PPTX during proofing.') +
+                                togRow('ignoreNumbers', 'Ignore words containing numbers', 'Skip product codes and alphanumeric identifiers.') +
+                                togRow('ignoreUrls', 'Ignore web &amp; email addresses', 'Skip URLs and file paths when checking spelling.') +
+                                togRow('flagRepeated', 'Flag repeated words', 'Detect accidental duplicate words like "the the".') +
+                                togRow('smartQuotes', 'Smart quotes &amp; AutoCorrect typography', 'Automatically convert straight quotes and double hyphens while typing.') +
+                                '<div class="fbs-prow" data-skey="custom dictionary words add"><div class="fbs-prow-tx"><b>Custom Dictionary</b><small>Words added here won\u2019t be flagged as misspellings.</small>' +
+                                    '<div class="fbs-dict-tags">' + (dictTags || '<span style="font-size:12px;color:var(--mdh-muted,var(--mute))">No custom words yet</span>') + '</div></div>' +
+                                    '<div style="display:flex;gap:6px"><input type="text" class="fbs-pinp" id="fbs-dict-in" placeholder="Add word\u2026" style="width:140px"><button type="button" class="fbs-pbtn" id="fbs-dict-add">Add</button></div>' +
+                                '</div>' +
+                                (isDocOrPdf ? togRow('hideDocSpellErr', 'Hide spelling errors in this document only', 'Suppress browser spelling underlines for the currently open document.') : '') +
+                                '<div class="fbs-prow" data-skey="recheck document spelling"><div class="fbs-prow-tx"><b>Recheck active document</b><small>Re-run spellcheck across the currently open file.</small></div>' +
+                                    '<button type="button" class="fbs-pbtn" id="fbs-recheck">Recheck Document</button>' +
+                                '</div>' +
+                            '</section>'
+                        );
+                    }
+                    if (want('Save')) {
+                        sections.push(
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg><h3>Default Formats &amp; AutoRecover</h3><small>Save</small></div>' +
+                                (isPptx
+                                    ? selRow('defPptFmt', 'Default Presentation save format', 'Format pre-selected when saving presentations in File \u2192 Save As.', [
+                                        ['pptx', 'PowerPoint Presentation (*.pptx)'], ['pdf', 'PDF Document (*.pdf)'], ['ppsx', 'PowerPoint Show (*.ppsx)'], ['odp', 'OpenDocument Presentation (*.odp)'], ['png', 'PNG Image (*.png)']
+                                    ])
+                                    : selRow('defDocFmt', 'Default Document save format', 'Format pre-selected when saving documents in File \u2192 Save As.', [
+                                        ['docx', 'Word Document (*.docx)'], ['docm', 'Word Macro-Enabled Document (*.docm)'], ['doc', 'Word 97-2003 Document (*.doc)'],
+                                        ['dotx', 'Word Template (*.dotx)'], ['dotm', 'Word Macro-Enabled Template (*.dotm)'], ['dot', 'Word 97-2003 Template (*.dot)'],
+                                        ['pdf', 'PDF (*.pdf)'], ['mht', 'Single File Web Page (*.mht, *.mhtml)'], ['html', 'Web Page (*.htm, *.html)'],
+                                        ['html-filtered', 'Web Page, Filtered (*.htm, *.html)'], ['rtf', 'Rich Text Format (*.rtf)'], ['txt', 'Plain Text (*.txt)'],
+                                        ['xml', 'Word XML Document (*.xml)'], ['xml2003', 'Word 2003 XML Document (*.xml)'], ['docx-strict', 'Strict Open XML Document (*.docx)'],
+                                        ['odt', 'OpenDocument Text (*.odt)'], ['md', 'Markdown (*.md)']
+                                    ])
+                                ) +
+                                togRow('autoRecover', 'Save local AutoRecover snapshots', 'Periodically save a recovery draft locally in your browser.') +
+                                numRow('autoRecoverMin', 'AutoRecover interval (minutes)', 'How often to save a local recovery snapshot (1\u201330 minutes).', 1, 30) +
+                                togRow('keepAutoRecover', 'Keep last AutoRecovered draft on close', 'Retain the latest recovery snapshot if you close without saving.') +
+                                togRow('quickSaveSkipBs', 'Ctrl+S saves directly without opening Backstage', 'Trigger immediate download/folder save when pressing Ctrl+S.') +
+                                '<div class="fbs-prow" data-skey="clear cached drafts recover"><div class="fbs-prow-tx"><b>Cached recovery drafts</b><small>Remove temporary recovery snapshots stored in browser cache.</small></div>' +
+                                    '<button type="button" class="fbs-pbtn danger" id="fbs-clr-drafts">Delete cached drafts</button>' +
+                                '</div>' +
+                            '</section>'
+                        );
+                    }
+                    if (want('Language')) {
+                        sections.push(
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><h3>Authoring &amp; Proofing Language</h3><small>Language</small></div>' +
+                                selRow('docLang', 'Document authoring &amp; spellcheck language', 'Sets the active language attribute for spellchecking in DOCX and PPTX.', [
+                                    ['en-US', 'English (United States)'], ['en-GB', 'English (United Kingdom)'], ['en-PH', 'English (Philippines)'],
+                                    ['es-ES', 'Spanish (Spain)'], ['fr-FR', 'French (France)'], ['de-DE', 'German (Germany)'],
+                                    ['pt-BR', 'Portuguese (Brazil)'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['zh-CN', 'Chinese (Simplified)']
+                                ]) +
+                                selRow('dateLocale', 'Date &amp; time formatting locale', 'Controls how timestamps appear in History, Recent files, and Date inserts.', [
+                                    ['auto', 'Match browser default'], ['en-US', 'MM/DD/YYYY (US)'], ['en-GB', 'DD/MM/YYYY (UK/International)'], ['ja-JP', 'YYYY/MM/DD (ISO-style)']
+                                ]) +
+                            '</section>'
+                        );
+                    }
+                    if (want('Accessibility')) {
+                        sections.push(
+                            '<section class="fbs-psec">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v5m-3 7 3-7 3 7"/></svg><h3>Accessibility &amp; Feedback</h3><small>Accessibility</small></div>' +
+                                togRow('showA11yStatus', 'Show Accessibility status in Status Bar', 'Display a quick Accessibility indicator in the viewer status bar.') +
+                                togRow('soundFeedback', 'Provide audio feedback', 'Play subtle UI sound cues for clicks and actions.') +
+                                togRow('showShortcutTips', 'Show shortcut keys in ScreenTips', 'Include keyboard shortcuts like (Ctrl+B) inside toolbar tooltips.') +
+                                togRow('reduceMotion', 'Reduce motion &amp; animations', 'Minimize transitions and animations across menus, modals, and panels.') +
+                                togRow('highFocusRing', 'High-visibility keyboard focus outlines', 'Show prominent accent outlines when navigating with Tab / Alt KeyTips.') +
+                            '</section>'
+                        );
+                    }
+                    if (want('Advanced')) {
+                        if (isPptx) {
+                            sections.push(
+                                '<section class="fbs-psec">' +
+                                    '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><h3>Editing &amp; Display</h3><small>Advanced</small></div>' +
+                                    togRow('dragDropText', 'Allow text to be dragged and dropped', 'Enable dragging selected text to another location in the slide.') +
+                                    numRow('maxUndos', 'Maximum number of undos', 'History stack depth for Undo/Redo steps (10\u2013100).', 10, 100) +
+                                    togRow('smartCutPaste', 'Use smart cut and paste spacing', 'Automatically adjust spaces around words when cutting or pasting.') +
+                                    numRow('recentCount', 'Number of Recent Presentations to display', 'Maximum items shown in Pick up where you left off and File \u2192 Home (5\u201350).', 5, 50) +
+                                    togRow('showVertRuler', 'Show vertical ruler', 'Display the vertical ruler alongside the slide canvas when rulers are enabled.') +
+                                    togRow('showGridDefault', 'Show gridlines by default', 'Enable alignment gridlines automatically when opening slides.') +
+                                '</section>' +
+                                '<section class="fbs-psec">' +
+                                    '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14"/><path d="M8 21h8M12 18v3"/></svg><h3>Slide Show &amp; Print</h3><small>PPTX &amp; Print</small></div>' +
+                                    togRow('ssPopupBar', 'Show popup navigation toolbar in Slide Show', 'Display previous/next controls at the bottom during fullscreen presentations.') +
+                                    togRow('ssRightClick', 'Show menu on right-click during Slide Show', 'Allow right-click navigation options while presenting.') +
+                                    togRow('ssEndBlack', 'End presentation with black slide', 'Show a final black slide after the last slide before exiting Slide Show.') +
+                                    togRow('printHiddenSlides', 'Print hidden slides', 'Include slides marked as hidden when printing presentations.') +
+                                    togRow('printFrameSlides', 'Frame slides when printing', 'Add a thin border around each slide on printed pages.') +
+                                    togRow('printBackgrounds', 'Print background colors &amp; images', 'Preserve slide backgrounds when printing or exporting to PDF.') +
+                                '</section>'
+                            );
+                        } else {
+                            sections.push(
+                                '<section class="fbs-psec">' +
+                                    '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><h3>Editing Options</h3><small>DOCX / PDF</small></div>' +
+                                    togRow('typingReplacesSel', 'Typing replaces selected text', 'Replace highlighted text immediately when you start typing.') +
+                                    togRow('dragDropText', 'Allow text to be dragged and dropped', 'Enable dragging selected text to move it within the document.') +
+                                    togRow('ctrlClickLinks', 'Use Ctrl + Click to follow hyperlinks', 'Prevent accidental link navigation while editing document text.') +
+                                    togRow('smartCutPaste', 'Use smart cut and paste spacing', 'Automatically adjust spaces around words when cutting or pasting.') +
+                                    selRow('insertPicWrap', 'Insert / paste pictures as', 'Default text-wrapping mode for newly inserted pictures.', [
+                                        ['inline', 'In line with text'], ['left', 'Square (wrap text)'], ['free', 'In front of text']
+                                    ]) +
+                                '</section>' +
+                                '<section class="fbs-psec">' +
+                                    '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M7 9h10M7 13h10M7 17h6"/></svg><h3>Document Content, Display &amp; Typography</h3><small>Advanced</small></div>' +
+                                    togRow('showDrawings', 'Show drawings and text boxes on screen', 'Display shapes and floating text boxes inside the document.') +
+                                    togRow('showTextBounds', 'Show text boundaries', 'Show subtle dotted boundary guides around paragraphs and tables.') +
+                                    selRow('docDir', 'Document view direction', 'Set default paragraph reading direction for the document.', [
+                                        ['ltr', 'Left-to-right'], ['rtl', 'Right-to-left']
+                                    ]) +
+                                    selRow('measureUnits', 'Show measurements in units of', 'Measurement unit used for margins, indents, and layout sizes.', [
+                                        ['in', 'Inches'], ['cm', 'Centimeters'], ['mm', 'Millimeters'], ['pt', 'Points']
+                                    ]) +
+                                    numRow('recentCount', 'Number of Recent Documents to display', 'Maximum items shown in Pick up where you left off and File \u2192 Home (5\u201350).', 5, 50) +
+                                    togRow('showVertRuler', 'Show vertical ruler in Print Layout view', 'Display the vertical ruler along the left edge of pages.') +
+                                    togRow('useHyphenation', 'Use Automatic Hyphenation', 'Automatically hyphenate long words across line breaks for cleaner justification.') +
+                                    togRow('printReverseOrder', 'Print pages in reverse order', 'Output pages from last to first when printing.') +
+                                '</section>'
+                            );
+                        }
+                    }
+                    if (want('CustomizeRibbon')) {
+                        var rootMap = { docx: $('doctools'), pptx: $('pptools'), pdf: $('pdftools') };
+                        var rRoot = rootMap[crScope];
+                        var rBtns = rRoot ? [].slice.call(rRoot.querySelectorAll('.rtabs > button[data-p]')).filter(function (b) { return !b.hidden }) : [];
+                        var hid = mdPrefs.ribbonHidden || {};
+                        var rowsHtml = rBtns.length ? rBtns.map(function (b, idx) {
+                            var p = b.dataset.p, lbl = (b.textContent || p).trim();
+                            var checked = !hid[crScope + ':' + p];
+                            return '<div class="fbs-cr-row" data-crp="' + escH(p) + '">' +
+                                '<label><input type="checkbox" data-crtog="' + escH(crScope + ':' + p) + '"' + (checked ? ' checked' : '') + '><span>' + escH(lbl) + '</span></label>' +
+                                '<button type="button" class="cr-mv" data-crmv="-1" data-crp="' + escH(p) + '" title="Move left"' + (idx === 0 ? ' disabled' : '') + '><svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(180deg)"><path d="M1 1l4 4 4-4"/></svg></button>' +
+                                '<button type="button" class="cr-mv" data-crmv="1" data-crp="' + escH(p) + '" title="Move right"' + (idx === rBtns.length - 1 ? ' disabled' : '') + '><svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg></button>' +
+                            '</div>';
+                        }).join('') : '<div style="font-size:12.5px;color:var(--mdh-muted,var(--mute));padding:10px 0">Open a ' + crScope.toUpperCase() + ' file first to inspect and customize its ribbon tabs.</div>';
+
+                        sections.push(
+                            '<section class="fbs-psec" data-skey="customize ribbon tabs show hide reorder reset">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5"/><rect x="3" y="12" width="8" height="8"/><rect x="13" y="12" width="8" height="8"/></svg><h3>Customize ' + crScope.toUpperCase() + ' Ribbon Tabs</h3>' +
+                                    '<div style="margin-left:auto;display:flex;gap:8px;align-items:center">' +
+                                        '<button type="button" class="fbs-pbtn" id="fbs-cr-exp">Export</button>' +
+                                        '<button type="button" class="fbs-pbtn" id="fbs-cr-imp">Import</button>' +
+                                        '<button type="button" class="fbs-pbtn" id="fbs-cr-reset">Reset</button>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div style="font-size:12px;color:var(--mdh-muted,var(--mute))">Uncheck any tab to hide it from the ' + crScope.toUpperCase() + ' ribbon, or use the arrows to reorder tabs. Changes apply immediately.</div>' +
+                                '<div class="fbs-cr-list">' + rowsHtml + '</div>' +
+                            '</section>'
+                        );
+                    }
+                    if (want('QuickAccessToolbar')) {
+                        var cmdPool = isPptx ? PP_QAT_CMDS : DOC_QAT_CMDS;
+                        var qItemsKey = isPptx ? 'ppQatItems' : 'docQatItems';
+                        var qShowKey = isPptx ? 'ppQatShow' : 'docQatShow';
+                        var qPosKey = isPptx ? 'ppQatPos' : 'docQatPos';
+                        var qLblKey = isPptx ? 'ppQatLabels' : 'docQatLabels';
+                        var curIds = Array.isArray(mdPrefs[qItemsKey]) ? mdPrefs[qItemsKey] : [];
+                        var avail = cmdPool.filter(function (c) {
+                            if (qatCat === 'All') return true;
+                            if (qatCat === 'Popular') return c.cat === 'Popular' || c.cat === 'Home' || c.cat === 'Slide Show';
+                            return c.cat === qatCat;
+                        });
+                        var leftHtml = avail.map(function (c) {
+                            return '<button type="button" class="fbs-qat-item' + (qatSelL === c.id ? ' sel' : '') + '" data-qatl="' + c.id + '"><svg viewBox="0 0 24 24">' + c.ic + '</svg><span>' + escH(c.label) + '</span></button>';
+                        }).join('');
+                        var rightHtml = curIds.length ? curIds.map(function (id) {
+                            var c = cmdPool.filter(function (x) { return x.id === id })[0];
+                            if (!c) return '';
+                            return '<button type="button" class="fbs-qat-item' + (qatSelR === c.id ? ' sel' : '') + '" data-qatr="' + c.id + '"><svg viewBox="0 0 24 24">' + c.ic + '</svg><span>' + escH(c.label) + '</span></button>';
+                        }).join('') : '<div style="padding:14px;font-size:12px;color:var(--mdh-muted,var(--mute));text-align:center">No commands pinned yet</div>';
+
+                        sections.push(
+                            '<section class="fbs-psec" data-skey="quick access toolbar commands add remove position above below labels">' +
+                                '<div class="fbs-psec-hd"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4"/><path d="M6 12h12M6 16h8"/></svg><h3>Customize Quick Access Toolbar</h3>' +
+                                    '<div style="margin-left:auto;display:flex;gap:8px;align-items:center">' +
+                                        '<div class="fbs-pselw"><select class="fbs-psel" id="fbs-qat-cat" style="min-width:155px">' +
+                                            '<option value="Popular"' + (qatCat === 'Popular' ? ' selected' : '') + '>Popular Commands</option>' +
+                                            '<option value="All"' + (qatCat === 'All' ? ' selected' : '') + '>All Commands</option>' +
+                                            '<option value="Home"' + (qatCat === 'Home' ? ' selected' : '') + '>Home Tab</option>' +
+                                            '<option value="Insert"' + (qatCat === 'Insert' ? ' selected' : '') + '>Insert Tab</option>' +
+                                            (isPptx ? '<option value="Design"' + (qatCat === 'Design' ? ' selected' : '') + '>Design Tab</option><option value="Slide Show"' + (qatCat === 'Slide Show' ? ' selected' : '') + '>Slide Show Tab</option>' : '') +
+                                        '</select>' + CHEV_S + '</div>' +
+                                        '<button type="button" class="fbs-pbtn" id="fbs-qat-reset">Reset</button>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="fbs-qat-grid">' +
+                                    '<div><div style="font-size:11.5px;font-weight:600;color:var(--mdh-muted,var(--mute));margin-bottom:5px">Available commands</div><div class="fbs-qat-box">' + leftHtml + '</div></div>' +
+                                    '<div class="fbs-qat-mid">' +
+                                        '<button type="button" class="fbs-pbtn" id="fbs-qat-add">Add \u00bb</button>' +
+                                        '<button type="button" class="fbs-pbtn" id="fbs-qat-rm">\u00ab Remove</button>' +
+                                        '<div style="display:flex;gap:4px;justify-content:center;margin-top:6px">' +
+                                            '<button type="button" class="fbs-pbtn" id="fbs-qat-up" title="Move up" style="padding:0 8px"><svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(180deg)"><path d="M1 1l4 4 4-4"/></svg></button>' +
+                                            '<button type="button" class="fbs-pbtn" id="fbs-qat-dn" title="Move down" style="padding:0 8px"><svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg></button>' +
+                                        '</div>' +
+                                    '</div>' +
+                                    '<div><div style="font-size:11.5px;font-weight:600;color:var(--mdh-muted,var(--mute));margin-bottom:5px">Pinned on toolbar</div><div class="fbs-qat-box">' + rightHtml + '</div></div>' +
+                                '</div>' +
+                                togRow(qShowKey, 'Show Quick Access Toolbar', 'Display the customizable Quick Access Toolbar in the ' + (isPptx ? 'PPTX' : 'DOCX / PDF') + ' viewer.') +
+                                selRow(qPosKey, 'Toolbar Position', 'Place the Quick Access Toolbar above or below the ribbon.', [
+                                    ['above', 'Above Ribbon'], ['below', 'Below Ribbon']
+                                ]) +
+                                togRow(qLblKey, 'Always show command labels', 'Display short text labels beside icons on the Quick Access Toolbar.') +
+                            '</section>'
+                        );
+                    }
+
+                    if (!sections.length) { opBox.hidden = true; opBox.innerHTML = ''; return; }
+                    opBox.innerHTML = sections.join('');
+                    if (qv) {
+                        var ql = qv.toLowerCase(), anyHit = false;
+                        opBox.querySelectorAll('.fbs-psec').forEach(function (sec) {
+                            var rows = sec.querySelectorAll('.fbs-prow');
+                            if (!rows.length) {
+                                var m = (sec.dataset.skey || '').indexOf(ql) >= 0;
+                                sec.hidden = !m; if (m) anyHit = true; return;
+                            }
+                            var secHit = false;
+                            rows.forEach(function (r) {
+                                var ok = (r.dataset.skey || '').indexOf(ql) >= 0;
+                                r.style.display = ok ? '' : 'none';
+                                if (ok) secHit = true;
+                            });
+                            sec.hidden = !secHit;
+                            if (secHit) anyHit = true;
+                        });
+                        opBox.hidden = !anyHit;
+                    } else {
+                        opBox.hidden = false;
+                    }
+
+                    /* Bind live preference controls */
+                    opBox.querySelectorAll('[data-pk]').forEach(function (inp) {
+                        var k = inp.dataset.pk;
+                        var evName = inp.type === 'text' ? 'input' : 'change';
+                        inp.addEventListener(evName, function () {
+                            if (inp.type === 'checkbox') {
+                                mdPrefs[k] = inp.checked;
+                                if (k === 'ppQatShow') mdPrefs._ppQatOptIn = true;
+                                if (k === 'soundFeedback' && typeof window.__mdSetSound === 'function') window.__mdSetSound(inp.checked);
+                            } else if (inp.type === 'number') {
+                                var mn = +inp.min || 1, mx = +inp.max || 100;
+                                mdPrefs[k] = Math.max(mn, Math.min(mx, Math.round(+inp.value || mn)));
+                            } else {
+                                mdPrefs[k] = inp.value;
+                            }
+                            savePrefs();
+                        });
+                    });
+                    var dictAdd = opBox.querySelector('#fbs-dict-add'), dictIn = opBox.querySelector('#fbs-dict-in');
+                    if (dictAdd && dictIn) {
+                        var addWord = function () {
+                            var w = dictIn.value.trim();
+                            if (!w) return;
+                            if (!Array.isArray(mdPrefs.customDict)) mdPrefs.customDict = [];
+                            if (mdPrefs.customDict.indexOf(w) < 0) mdPrefs.customDict.push(w);
+                            savePrefs();
+                            renderOfficePrefs(cat, qv);
+                            toast('Added \u201c' + w + '\u201d to Custom Dictionary');
+                        };
+                        dictAdd.onclick = addWord;
+                        dictIn.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addWord(); } };
+                    }
+                    opBox.querySelectorAll('[data-dict-rm]').forEach(function (b) {
+                        b.onclick = function () {
+                            var idx = +b.dataset.dictRm;
+                            if (Array.isArray(mdPrefs.customDict)) mdPrefs.customDict.splice(idx, 1);
+                            savePrefs();
+                            renderOfficePrefs(cat, qv);
+                        };
+                    });
+                    var rechBtn = opBox.querySelector('#fbs-recheck');
+                    if (rechBtn) rechBtn.onclick = function () {
+                        applyMdPrefs();
+                        toast('Document proofing rechecked (' + (mdPrefs.docLang || 'en-US') + ')');
+                    };
+                    var clrDr = opBox.querySelector('#fbs-clr-drafts');
+                    if (clrDr) clrDr.onclick = function () {
+                        try {
+                            Object.keys(localStorage).forEach(function (k) { if (/draft|autorecover|autosave/i.test(k)) localStorage.removeItem(k); });
+                        } catch (e) { }
+                        toast('Cached AutoRecover drafts cleared');
+                    };
+                    var crRes = opBox.querySelector('#fbs-cr-reset');
+                    if (crRes) crRes.onclick = function () {
+                        window.__mdPrefs.resetRibbon();
+                        renderOfficePrefs(cat, qv);
+                        toast('PPTX ribbon tabs reset to default');
+                    };
+                    var crExp = opBox.querySelector('#fbs-cr-exp');
+                    if (crExp) crExp.onclick = function () {
+                        dlBlob('mediadesk-pptx-ribbon.json', JSON.stringify({ ribbonHidden: mdPrefs.ribbonHidden, ribbonOrder: mdPrefs.ribbonOrder, ppQatItems: mdPrefs.ppQatItems }, null, 2), 'application/json');
+                        toast('Exported PPTX customizations');
+                    };
+                    var crImp = opBox.querySelector('#fbs-cr-imp');
+                    if (crImp) crImp.onclick = function () {
+                        var fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.json';
+                        fi.onchange = function () {
+                            var f = fi.files && fi.files[0]; if (!f) return;
+                            var rd = new FileReader();
+                            rd.onload = function () {
+                                try {
+                                    var o = JSON.parse(rd.result);
+                                    if (o.ribbonHidden) mdPrefs.ribbonHidden = o.ribbonHidden;
+                                    if (o.ribbonOrder) mdPrefs.ribbonOrder = o.ribbonOrder;
+                                    if (Array.isArray(o.ppQatItems)) mdPrefs.ppQatItems = o.ppQatItems;
+                                    savePrefs(); renderOfficePrefs(cat, qv);
+                                    toast('Imported PPTX customizations');
+                                } catch (e) { toast('Invalid customization JSON file'); }
+                            };
+                            rd.readAsText(f);
+                        };
+                        fi.click();
+                    };
+                    /* Quick Access Toolbar bindings */
+                    var qatCatSel = opBox.querySelector('#fbs-qat-cat');
+                    if (qatCatSel) qatCatSel.onchange = function () { qatCat = window.__mdQatCat = qatCatSel.value; renderOfficePrefs(cat, qv); };
+                    opBox.querySelectorAll('[data-qatl]').forEach(function (b) {
+                        b.onclick = function () { qatSelL = b.dataset.qatl; renderOfficePrefs(cat, qv); };
+                    });
+                    opBox.querySelectorAll('[data-qatr]').forEach(function (b) {
+                        b.onclick = function () { qatSelR = b.dataset.qatr; renderOfficePrefs(cat, qv); };
+                    });
+                    var qKey = isPptx ? 'ppQatItems' : 'docQatItems';
+                    var qAdd = opBox.querySelector('#fbs-qat-add');
+                    if (qAdd) qAdd.onclick = function () {
+                        if (!qatSelL) return;
+                        if (!Array.isArray(mdPrefs[qKey])) mdPrefs[qKey] = [];
+                        if (mdPrefs[qKey].indexOf(qatSelL) < 0) mdPrefs[qKey].push(qatSelL);
+                        savePrefs(); renderOfficePrefs(cat, qv);
+                    };
+                    var qRm = opBox.querySelector('#fbs-qat-rm');
+                    if (qRm) qRm.onclick = function () {
+                        if (!qatSelR || !Array.isArray(mdPrefs[qKey])) return;
+                        mdPrefs[qKey] = mdPrefs[qKey].filter(function (x) { return x !== qatSelR });
+                        qatSelR = '';
+                        savePrefs(); renderOfficePrefs(cat, qv);
+                    };
+                    var qUp = opBox.querySelector('#fbs-qat-up'), qDn = opBox.querySelector('#fbs-qat-dn');
+                    function qMove(dir) {
+                        if (!qatSelR || !Array.isArray(mdPrefs[qKey])) return;
+                        var i = mdPrefs[qKey].indexOf(qatSelR), j = i + dir;
+                        if (i < 0 || j < 0 || j >= mdPrefs[qKey].length) return;
+                        var t = mdPrefs[qKey][i]; mdPrefs[qKey][i] = mdPrefs[qKey][j]; mdPrefs[qKey][j] = t;
+                        savePrefs(); renderOfficePrefs(cat, qv);
+                    }
+                    if (qUp) qUp.onclick = function () { qMove(-1); };
+                    if (qDn) qDn.onclick = function () { qMove(1); };
+                    var qRes = opBox.querySelector('#fbs-qat-reset');
+                    if (qRes) qRes.onclick = function () {
+                        if (isPptx) {
+                            mdPrefs.ppQatItems = PREF_DEFAULTS.ppQatItems.slice();
+                            mdPrefs.ppQatShow = false; mdPrefs.ppQatPos = 'above'; mdPrefs.ppQatLabels = false;
+                        } else {
+                            mdPrefs.docQatItems = PREF_DEFAULTS.docQatItems.slice();
+                            mdPrefs.docQatShow = false; mdPrefs.docQatPos = 'above'; mdPrefs.docQatLabels = false;
+                        }
+                        savePrefs(); renderOfficePrefs(cat, qv);
+                        toast('Quick Access Toolbar reset to default');
+                    };
+                    opBox.querySelectorAll('[data-crtog]').forEach(function (chk) {
+                        chk.onchange = function () {
+                            if (!mdPrefs.ribbonHidden) mdPrefs.ribbonHidden = {};
+                            if (chk.checked) delete mdPrefs.ribbonHidden[chk.dataset.crtog];
+                            else mdPrefs.ribbonHidden[chk.dataset.crtog] = true;
+                            savePrefs();
+                        };
+                    });
+                    opBox.querySelectorAll('.cr-mv[data-crp]').forEach(function (btn) {
+                        btn.onclick = function () {
+                            var dir = +btn.dataset.crmv, p = btn.dataset.crp;
+                            var rR = { docx: $('doctools'), pptx: $('pptools'), pdf: $('pdftools') }[crScope];
+                            if (!rR) return;
+                            var listP = [].slice.call(rR.querySelectorAll('.rtabs > button[data-p]')).filter(function (x) { return !x.hidden }).map(function (x) { return x.dataset.p });
+                            var i = listP.indexOf(p), j = i + dir;
+                            if (i < 0 || j < 0 || j >= listP.length) return;
+                            var tmp = listP[i]; listP[i] = listP[j]; listP[j] = tmp;
+                            if (!mdPrefs.ribbonOrder) mdPrefs.ribbonOrder = {};
+                            mdPrefs.ribbonOrder[crScope] = listP;
+                            savePrefs();
+                            renderOfficePrefs(cat, qv);
+                        };
+                    });
+                }
+
                 var clrBtn = pane.querySelector('#fbs-leg-clear');
                 if (clrBtn) {
                     clrBtn.onclick = async function () {
-                        if (!confirm('Clear all Mediadesk local data (preferences, favorites, recent history, and remembered Save As folders)? Your files on disk will NOT be deleted.')) return;
-                        try { localStorage.clear(); } catch (e) {}
-                        try { sessionStorage.clear(); } catch (e) {}
-                        try {
-                            if (window.indexedDB) {
-                                indexedDB.deleteDatabase('md-saveas-db');
-                                if (indexedDB.databases) {
-                                    var dbs = await indexedDB.databases();
-                                    (dbs || []).forEach(function (db) { if (db && db.name) indexedDB.deleteDatabase(db.name); });
+                        mdConfirmDialog('Clear all local data?', 'Clear all Mediadesk local data (preferences, favorites, recent history, and remembered Save As folders)? Your files on disk will NOT be deleted.', 'Clear', async function () {
+                            try { localStorage.clear(); } catch (e) {}
+                            try { sessionStorage.clear(); } catch (e) {}
+                            try {
+                                if (window.indexedDB) {
+                                    indexedDB.deleteDatabase('md-saveas-db');
+                                    if (indexedDB.databases) {
+                                        var dbs = await indexedDB.databases();
+                                        (dbs || []).forEach(function (db) { if (db && db.name) indexedDB.deleteDatabase(db.name); });
+                                    }
                                 }
+                            } catch (e) {}
+                            if (window.__mdSaveAsState) {
+                                window.__mdSaveAsState.stack = [];
+                                window.__mdSaveAsState.recent = [];
+                                window.__mdSaveAsState._loadedDb = false;
                             }
-                        } catch (e) {}
-                        if (window.__mdSaveAsState) {
-                            window.__mdSaveAsState.stack = [];
-                            window.__mdSaveAsState.recent = [];
-                            window.__mdSaveAsState._loadedDb = false;
-                        }
-                        if (typeof window.__mdSyncTopSaveFolders === 'function') window.__mdSyncTopSaveFolders();
-                        if (typeof window.__mdRenderHomeSavedFolders === 'function') window.__mdRenderHomeSavedFolders();
-                        var stEl = pane.querySelector('#fbs-leg-stat');
-                        if (stEl) stEl.textContent = '0 preference keys in localStorage \u00b7 IndexedDB cleared';
-                        toast('All local Mediadesk data has been cleared.');
+                            if (typeof window.__mdSyncTopSaveFolders === 'function') window.__mdSyncTopSaveFolders();
+                            if (typeof window.__mdRenderHomeSavedFolders === 'function') window.__mdRenderHomeSavedFolders();
+                            var stEl = pane.querySelector('#fbs-leg-stat');
+                            if (stEl) stEl.textContent = '0 preference keys in localStorage \u00b7 IndexedDB cleared';
+                            toast('All local Mediadesk data has been cleared.');
+                        });
                     };
                 }
                 function catsFor(cat) {
@@ -36057,12 +38006,20 @@ var sc = $('docscroll'), VB = {}, V = {
                 }
                 var paintSet = function () {
                     var qv = sq ? sq.value.trim() : '';
+                    var isOffice = !!OFFICE_CATS[curSetCat];
                     var showLeg = curSetCat === 'Legal' || (qv && /privac|term|legal|licen|trademark|delete|clear|about|gdpr|access|stock|font|cdn/i.test(qv));
+                    var showCth = curSetCat === 'Appearance' || (qv && /custom|theme|color|icon|palette|accent|preview/i.test(qv));
                     if (sysBox) sysBox.hidden = !(curSetCat === 'System' || (qv && /ram|mem|cpu|fps|sys|mon|perf|stor/i.test(qv)));
                     if (legBox) legBox.hidden = !showLeg;
+                    if (ctBox) {
+                        ctBox.hidden = !showCth;
+                        if (showCth) renderCustomThemeStudio();
+                    }
                     pane.querySelectorAll('.fbs-stab').forEach(function (b) { b.classList.toggle('on', !qv && b.dataset.scat === curSetCat) });
+                    if (isOffice || qv) renderOfficePrefs(curSetCat, qv);
+                    else if (opBox) { opBox.hidden = true; opBox.innerHTML = ''; }
                     if (sw) {
-                        if (!qv && curSetCat === 'Legal') { sw.hidden = true; sw.innerHTML = ''; }
+                        if (!qv && (curSetCat === 'Legal' || isOffice)) { sw.hidden = true; sw.innerHTML = ''; }
                         else { sw.hidden = false; if (window.__mdRenderSet) window.__mdRenderSet(sw, qv, qv ? null : catsFor(curSetCat)); }
                     }
                 };
@@ -36238,17 +38195,19 @@ var sc = $('docscroll'), VB = {}, V = {
             if (e.key === 'Escape' && el.classList.contains('open')) { e.preventDefault(); e.stopPropagation(); closeBs() }
         }, true);
 
-        /* Add Word-style File tab to the normal Document ribbon too */
-        var rStrip = tools && tools.querySelector('.rtabs');
-        if (rStrip && !rStrip.querySelector('.fbs-tab')) {
-            var fTab = document.createElement('button');
-            fTab.type = 'button';
-            fTab.className = 'fbs-tab';
-            fTab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>File</span>';
-            fTab.title = 'File menu';
-            fTab.onclick = function (ev) { ev.stopPropagation(); openBs('home') };
-            rStrip.insertBefore(fTab, rStrip.firstChild);
-        }
+        /* Add Word-style File tab to Document & PDF ribbons too */
+        [tools, $('pdftools')].forEach(function (tb) {
+            var rs = tb && tb.querySelector('.rtabs');
+            if (rs && !rs.querySelector('.fbs-tab')) {
+                var fTab = document.createElement('button');
+                fTab.type = 'button';
+                fTab.className = 'fbs-tab';
+                fTab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>File</span>';
+                fTab.title = 'File menu';
+                fTab.onclick = function (ev) { ev.stopPropagation(); openBs('home') };
+                rs.insertBefore(fTab, rs.firstChild);
+            }
+        });
 
         window.__fbsShow = openBs;
         window.__fbsClose = closeBs;
@@ -36260,6 +38219,692 @@ var sc = $('docscroll'), VB = {}, V = {
                 window.__fbsOpenLegal();
             }
         });
+
+        /* ==========================================================================
+           Per-document Activity History Engine (DOCX, PPTX & PDF)
+           Tracks create/open, add/edit/delete of pictures, shapes, tables, SmartArt,
+           charts, text boxes, slides, annotations, and text edits, with live
+           object jumping, "already deleted" detection, and automatic Undo recovery.
+           ========================================================================== */
+        (function initActivityHistory() {
+            var hSeq = 0, oSeq = 0;
+            var lastDocId = null, switchQuietUntil = 0, undoQuietUntil = 0;
+            var ppSnap = { docId: null, slideIdx: -1, slideCnt: 0, items: [] };
+            var ppObsBound = false;
+
+            // Detect Undo / Redo so bulk DOM snapshot restores never spam fake "Deleted" entries
+            document.addEventListener('keydown', function (e) {
+                var mod = e.ctrlKey || e.metaKey;
+                var k = (e.key || '').toLowerCase();
+                if (mod && (k === 'z' || k === 'y')) {
+                    undoQuietUntil = Date.now() + 500;
+                    setTimeout(function () { if (docCur) relinkRestoredOids(docCur); }, 120);
+                }
+            }, true);
+            document.addEventListener('click', function (e) {
+                var b = e.target && e.target.closest && e.target.closest('#docundo,#docredo,#pxundo,#pxredo,#pp-undo,#pp-redo,[data-c="undo"],[data-c="redo"],[data-pp="undo"],[data-pp="redo"]');
+                if (b) {
+                    undoQuietUntil = Date.now() + 500;
+                    setTimeout(function () { if (docCur) relinkRestoredOids(docCur); }, 120);
+                }
+            }, true);
+
+            function newOid() { return 'mdo_' + (++oSeq) + '_' + (Date.now() % 100000); }
+            function ensureOid(el) {
+                if (!el || el.nodeType !== 1) return '';
+                var id = el.getAttribute('data-md-oid');
+                if (!id) { id = newOid(); try { el.setAttribute('data-md-oid', id); } catch (e) { } }
+                return id;
+            }
+            function kindLabel(d) {
+                if (!d) return 'file';
+                if (d.kind === 'pptx') return 'presentation';
+                if (d.kind === 'pdf') return 'PDF';
+                if (d.kind === 'text') return 'text file';
+                return 'document';
+            }
+            function ensureInit(d) {
+                if (!d) return [];
+                if (!Array.isArray(d._hist)) {
+                    d._hist = [{
+                        id: 'h_' + (++hSeq),
+                        ts: d.date ? (+new Date(d.date) || Date.now()) : Date.now(),
+                        action: 'create',
+                        kind: 'file',
+                        title: (d.fresh ? 'Created ' : 'Opened ') + kindLabel(d),
+                        detail: d.name || 'Untitled',
+                        oid: '',
+                        slideIdx: d.kind === 'pptx' ? 0 : -1,
+                        isDelete: false
+                    }];
+                }
+                return d._hist;
+            }
+            function record(d, entry) {
+                if (!d) return;
+                var arr = ensureInit(d);
+                var now = Date.now();
+                // Coalesce rapid repeated edits on the same object within 8s
+                if (entry.action === 'edit' && arr.length && arr[0].action === 'edit' && arr[0].kind === entry.kind && arr[0].oid && arr[0].oid === entry.oid && (now - arr[0].ts) < 8000) {
+                    arr[0].ts = now;
+                    if (entry.detail) arr[0].detail = entry.detail;
+                    return;
+                }
+                arr.unshift({
+                    id: 'h_' + (++hSeq),
+                    ts: now,
+                    action: entry.action || 'edit',
+                    kind: entry.kind || 'object',
+                    title: entry.title || 'Updated document',
+                    detail: entry.detail || '',
+                    oid: entry.oid || '',
+                    elSig: entry.elSig || '',
+                    ppIdx: entry.ppIdx != null ? String(entry.ppIdx) : '',
+                    slideIdx: entry.slideIdx != null ? entry.slideIdx : -1,
+                    pageIdx: entry.pageIdx != null ? entry.pageIdx : -1,
+                    isDelete: !!entry.isDelete
+                });
+                if (arr.length > 250) arr.length = 250;
+            }
+
+            function classifyDocEl(node) {
+                if (!node || node.nodeType !== 1) return null;
+                if (node.closest && node.closest('#filebs, .fbs-hpop, .img-handles, .hd, .resize-handle, [data-md-ui]')) return null;
+                var tag = (node.tagName || '').toUpperCase();
+                var cls = typeof node.className === 'string' ? node.className : '';
+                // Check specific Mediadesk object attributes FIRST (before generic IMG)
+                if (node.hasAttribute('data-gfx')) return { kind: 'icon', label: 'icon' };
+                if (node.hasAttribute('data-sh') || /\b(w-shape|md-shape|doc-shape|sh-wrap)\b/.test(cls)) return { kind: 'shape', label: 'shape' };
+                if (node.hasAttribute('data-sa') || /\b(sa-wrap|smartart|md-sa|w-sa)\b/.test(cls)) return { kind: 'smartart', label: 'SmartArt' };
+                if (node.hasAttribute('data-chart') || /\b(md-chart|doc-chart|w-chart)\b/.test(cls) || tag === 'CANVAS') return { kind: 'chart', label: 'chart' };
+                if (node.hasAttribute('data-m3d')) return { kind: 'model3d', label: '3D model' };
+                if (tag === 'TABLE') return { kind: 'table', label: 'table' };
+                if (/\b(tbx|md-tb|doc-tb|w-tb|textbox)\b/.test(cls)) return { kind: 'textbox', label: 'text box' };
+                if (tag === 'IMG' || /\b(doc-img|w-img|md-img)\b/.test(cls)) return { kind: 'picture', label: 'picture' };
+                if (tag === 'SVG' && !/\b(cv|car)\b/.test(cls)) return { kind: 'shape', label: 'shape' };
+                if (/\b(word-page-break|page-break)\b/.test(cls)) return { kind: 'page', label: 'page break' };
+                if (tag === 'A' && node.getAttribute('href')) return { kind: 'link', label: 'link' };
+                if (tag === 'HR') return { kind: 'shape', label: 'divider line' };
+                return null;
+            }
+            function docElSig(el, info) {
+                if (!el || !info) return '';
+                var alt = (el.getAttribute('alt') || el.getAttribute('title') || '').trim();
+                var meta = el.getAttribute('data-gfx') || el.getAttribute('data-sh') || el.getAttribute('data-sa') || el.getAttribute('data-chart') || el.getAttribute('data-m3d') || '';
+                if (meta) return info.kind + '|' + alt + '|' + meta.slice(0, 64);
+                var src = el.getAttribute('src') || '';
+                if (src) return info.kind + '|' + alt + '|' + src.slice(0, 64);
+                return info.kind + '|' + alt + '|' + (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+            }
+            function relinkRestoredOids(d) {
+                if (!d || d.kind === 'pptx' || d.kind === 'pdf') return;
+                var arr = ensureInit(d);
+                var surfaces = [$('docfaith'), $('docpage')];
+                surfaces.forEach(function (sf) {
+                    if (!sf || sf.hidden) return;
+                    var els = sf.querySelectorAll('img,table,svg,canvas,a[href],hr,[data-gfx],[data-sh],[data-sa],[data-chart],[data-m3d],.tbx,.md-tb');
+                    [].forEach.call(els, function (el) {
+                        if (el.getAttribute('data-md-oid')) return;
+                        var info = classifyDocEl(el);
+                        if (!info) return;
+                        var sig = docElSig(el, info);
+                        var match = arr.filter(function (x) { return x.elSig && x.elSig === sig && x.oid })[0];
+                        if (match) {
+                            try { el.setAttribute('data-md-oid', match.oid); } catch (e) { }
+                        }
+                    });
+                });
+            }
+            function findClassifiedInSubtree(root) {
+                var out = [];
+                if (!root || root.nodeType !== 1) return out;
+                var direct = classifyDocEl(root);
+                if (direct) { out.push({ el: root, info: direct }); return out; }
+                var q = root.querySelectorAll ? root.querySelectorAll('img,table,svg,canvas,a[href],hr,[data-gfx],[data-sh],[data-sa],[data-chart],[data-m3d],[data-md-oid],.tbx,.w-shape,.md-shape,.sa-wrap,.md-chart,.md-tb,.doc-tb,.word-page-break,.page-break') : [];
+                for (var i = 0; i < q.length && out.length < 6; i++) {
+                    var info = classifyDocEl(q[i]);
+                    if (info) out.push({ el: q[i], info: info });
+                }
+                return out;
+            }
+            function snippetOf(el) {
+                var t = (el && (el.getAttribute('alt') || el.getAttribute('title') || el.textContent) || '').replace(/\s+/g, ' ').trim();
+                return t.length > 52 ? t.slice(0, 52) + '\u2026' : t;
+            }
+
+            function bindDocObserver(container) {
+                if (!container || container._mdHistObs) return;
+                container._mdHistObs = true;
+                var pendAdd = [], pendDel = [], flushTmr = 0;
+                function flushDocMuts() {
+                    flushTmr = 0;
+                    var adds = pendAdd.slice(), dels = pendDel.slice();
+                    pendAdd.length = 0; pendDel.length = 0;
+                    var d = docCur;
+                    if (!d || d.kind === 'pptx' || d.kind === 'pdf') return;
+                    if (Date.now() < switchQuietUntil || d.id !== lastDocId) return;
+                    // During Undo / Redo or bulk DOM snapshot swap: relink OIDs only, never spam fake Deletes
+                    if (Date.now() < undoQuietUntil || (adds.length >= 3 && dels.length >= 3)) {
+                        relinkRestoredOids(d);
+                        return;
+                    }
+                    // Deduplicate adds and dels
+                    var uniqDel = [], seenD = {};
+                    dels.forEach(function (hit) {
+                        if (hit.el.isConnected) return; // Moved/re-wrapped in place -> NOT deleted!
+                        var key = hit.oid || hit.sig;
+                        if (seenD[key]) return; seenD[key] = 1;
+                        uniqDel.push(hit);
+                    });
+                    var uniqAdd = [], seenA = {};
+                    adds.forEach(function (hit) {
+                        if (!hit.el.isConnected) return;
+                        var oid = ensureOid(hit.el);
+                        hit.oid = oid;
+                        if (seenA[oid]) return; seenA[oid] = 1;
+                        uniqAdd.push(hit);
+                    });
+
+                    // Match removed + added with same oid or same signature (e.g. Wrap Text / re-wrapping / property update)
+                    var matchedDel = {}, matchedAdd = {};
+                    uniqDel.forEach(function (dh, di) {
+                        for (var ai = 0; ai < uniqAdd.length; ai++) {
+                            if (matchedAdd[ai]) continue;
+                            var ah = uniqAdd[ai];
+                            if ((dh.oid && ah.oid === dh.oid) || (dh.sig && ah.sig === dh.sig)) {
+                                matchedDel[di] = 1; matchedAdd[ai] = 1;
+                                // Transfer original oid so original "Added" entry stays live!
+                                if (dh.oid) {
+                                    try { ah.el.setAttribute('data-md-oid', dh.oid); } catch (e) { }
+                                    ah.oid = dh.oid;
+                                }
+                                var snM = snippetOf(ah.el);
+                                record(d, {
+                                    action: 'edit',
+                                    kind: ah.info.kind,
+                                    title: 'Updated ' + ah.info.label,
+                                    detail: snM || ('Updated ' + ah.info.label + ' layout'),
+                                    oid: ah.oid,
+                                    elSig: ah.sig
+                                });
+                                break;
+                            }
+                        }
+                    });
+
+                    var arr = ensureInit(d);
+                    uniqAdd.forEach(function (hit, ai) {
+                        if (matchedAdd[ai]) return;
+                        // If this oid or sig already has a live 'add' entry (e.g. Undo restored it), relink and skip duplicate
+                        var existing = arr.filter(function (x) { return x.action === 'add' && ((hit.oid && x.oid === hit.oid) || (hit.sig && x.elSig === hit.sig)) })[0];
+                        if (existing) {
+                            if (existing.oid) try { hit.el.setAttribute('data-md-oid', existing.oid); } catch (e) { }
+                            return;
+                        }
+                        var sn = snippetOf(hit.el);
+                        record(d, {
+                            action: 'add',
+                            kind: hit.info.kind,
+                            title: 'Added ' + hit.info.label,
+                            detail: sn || ('Inserted ' + hit.info.label),
+                            oid: hit.oid,
+                            elSig: hit.sig
+                        });
+                    });
+                    uniqDel.forEach(function (hit, di) {
+                        if (matchedDel[di]) return;
+                        // Double-check if another element with the exact same oid is currently live in container
+                        if (hit.oid && container.querySelector('[data-md-oid="' + hit.oid + '"]')) return;
+                        var sn = snippetOf(hit.el);
+                        record(d, {
+                            action: 'delete',
+                            kind: hit.info.kind,
+                            title: 'Deleted ' + hit.info.label,
+                            detail: sn || ('Removed ' + hit.info.label),
+                            oid: hit.oid,
+                            elSig: hit.sig,
+                            isDelete: true
+                        });
+                    });
+                }
+
+                var mo = new MutationObserver(function (muts) {
+                    var d = docCur;
+                    if (!d || d.kind === 'pptx' || d.kind === 'pdf') return;
+                    if (Date.now() < switchQuietUntil || d.id !== lastDocId) return;
+                    muts.forEach(function (m) {
+                        if (m.type !== 'childList') return;
+                        [].forEach.call(m.addedNodes, function (n) {
+                            findClassifiedInSubtree(n).forEach(function (hit) {
+                                hit.oid = hit.el.getAttribute && hit.el.getAttribute('data-md-oid') || '';
+                                hit.sig = docElSig(hit.el, hit.info);
+                                pendAdd.push(hit);
+                            });
+                        });
+                        [].forEach.call(m.removedNodes, function (n) {
+                            findClassifiedInSubtree(n).forEach(function (hit) {
+                                hit.oid = hit.el.getAttribute && hit.el.getAttribute('data-md-oid') || '';
+                                hit.sig = docElSig(hit.el, hit.info);
+                                pendDel.push(hit);
+                            });
+                        });
+                    });
+                    if ((pendAdd.length || pendDel.length) && !flushTmr) {
+                        flushTmr = setTimeout(flushDocMuts, 45);
+                    }
+                });
+                mo.observe(container, { childList: true, subtree: true });
+
+                var inpTmr = 0;
+                function normTxt(el) { return ((el && el.textContent) || '').replace(/\s+/g, ' ').trim(); }
+                container.addEventListener('focusin', function () {
+                    if (docCur && docCur._lastText === undefined) docCur._lastText = normTxt(container);
+                });
+                container.addEventListener('input', function () {
+                    var d = docCur;
+                    if (!d || d.kind === 'pptx' || d.kind === 'pdf') return;
+                    if (Date.now() < undoQuietUntil || Date.now() < switchQuietUntil) {
+                        d._lastText = normTxt(container);
+                        return;
+                    }
+                    clearTimeout(inpTmr);
+                    inpTmr = setTimeout(function () {
+                        if (!docCur || docCur.id !== d.id) return;
+                        if (Date.now() < undoQuietUntil || Date.now() < switchQuietUntil) {
+                            d._lastText = normTxt(container);
+                            return;
+                        }
+                        var curTxt = normTxt(container);
+                        if (d._lastText !== undefined && curTxt === d._lastText) return;
+                        d._lastText = curTxt;
+                        var sel = window.getSelection && window.getSelection();
+                        var n = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+                        var blk = n && n.closest ? n.closest('p,h1,h2,h3,h4,h5,h6,li,td,th,blockquote,pre,div.md-tb') : null;
+                        if (blk && !container.contains(blk)) blk = null;
+                        var oid = blk ? ensureOid(blk) : '';
+                        var sn = blk ? snippetOf(blk) : '';
+                        record(d, {
+                            action: 'edit',
+                            kind: 'text',
+                            title: 'Edited text',
+                            detail: sn ? ('\u201c' + sn + '\u201d') : 'Modified document text',
+                            oid: oid
+                        });
+                    }, 850);
+                });
+            }
+
+            /* PPTX Slide Observer */
+            function classifyPpEl(el) {
+                if (!el) return { kind: 'shape', label: 'shape' };
+                if (el.querySelector && el.querySelector('img, .ppimg')) return { kind: 'picture', label: 'picture' };
+                if (el.querySelector && el.querySelector('table.pptbl')) return { kind: 'table', label: 'table' };
+                if (el.classList.contains('ppsa') || (el.querySelector && el.querySelector('.ppsa, [data-sa]'))) return { kind: 'smartart', label: 'SmartArt' };
+                if (el.querySelector && el.querySelector('.pptxt')) {
+                    var hasSvg = !!(el.querySelector('svg.ppsvg') && !el.querySelector('.pptxt').textContent.trim());
+                    return hasSvg ? { kind: 'shape', label: 'shape' } : { kind: 'textbox', label: 'text box' };
+                }
+                return { kind: 'shape', label: 'shape' };
+            }
+            function ppElSig(el, slideIdx) {
+                var info = classifyPpEl(el);
+                var idx = el.getAttribute('data-i') || '';
+                var img = el.querySelector && el.querySelector('img');
+                var imgKey = img ? (img.getAttribute('src') || '').slice(0, 48) : '';
+                var txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28);
+                return slideIdx + '|' + info.kind + '|' + idx + '|' + (imgKey || txt);
+            }
+            function readPpSnap(d) {
+                var sl = $('ppslide');
+                var sIdx = (d && d.pp) ? (d.pp.cur || 0) : 0;
+                var sCnt = (window.__ppFileApi && d) ? window.__ppFileApi.slideCount(d) : 0;
+                var items = [];
+                if (sl) {
+                    [].forEach.call(sl.querySelectorAll('.ppsh:not(.ly)'), function (el) {
+                        var info = classifyPpEl(el);
+                        var oid = ensureOid(el);
+                        items.push({
+                            idx: el.getAttribute('data-i') || '',
+                            kind: info.kind,
+                            label: info.label,
+                            sig: ppElSig(el, sIdx),
+                            oid: oid,
+                            txt: snippetOf(el)
+                        });
+                    });
+                }
+                return { docId: d ? d.id : null, slideIdx: sIdx, slideCnt: sCnt, items: items };
+            }
+            function bindPpObserver() {
+                var sl = $('ppslide');
+                if (!sl || ppObsBound) return;
+                ppObsBound = true;
+                var ppTmr = 0;
+                var mo = new MutationObserver(function () {
+                    var d = docCur;
+                    if (!d || d.kind !== 'pptx') return;
+                    if (Date.now() < switchQuietUntil || d.id !== lastDocId) {
+                        ppSnap = readPpSnap(d);
+                        return;
+                    }
+                    clearTimeout(ppTmr);
+                    ppTmr = setTimeout(function () {
+                        if (!docCur || docCur.id !== d.id || d.kind !== 'pptx') return;
+                        var prev = ppSnap;
+                        var next = readPpSnap(d);
+                        ppSnap = next;
+                        if (prev.docId !== next.docId || Date.now() < undoQuietUntil) return;
+                        // Slide added / deleted
+                        if (prev.slideCnt > 0 && next.slideCnt !== prev.slideCnt) {
+                            if (next.slideCnt > prev.slideCnt) {
+                                record(d, { action: 'add', kind: 'slide', title: 'Added slide', detail: 'Slide ' + (next.slideIdx + 1), slideIdx: next.slideIdx });
+                            } else {
+                                record(d, { action: 'delete', kind: 'slide', title: 'Deleted slide', detail: 'Slide ' + (prev.slideIdx + 1), slideIdx: prev.slideIdx, isDelete: true });
+                            }
+                            return;
+                        }
+                        if (prev.slideIdx !== next.slideIdx) return;
+                        // Compare items on same slide
+                        if (next.items.length > prev.items.length) {
+                            var prevSigs = {};
+                            prev.items.forEach(function (x) { prevSigs[x.sig] = (prevSigs[x.sig] || 0) + 1 });
+                            next.items.forEach(function (it) {
+                                if (prevSigs[it.sig]) { prevSigs[it.sig]--; return }
+                                var arr = ensureInit(d);
+                                var hadAdd = arr.some(function (x) { return x.action === 'add' && x.slideIdx === next.slideIdx && x.elSig === it.sig });
+                                if (hadAdd) return;
+                                record(d, {
+                                    action: 'add',
+                                    kind: it.kind,
+                                    title: 'Added ' + it.label,
+                                    detail: 'Slide ' + (next.slideIdx + 1) + (it.txt ? ' \u00b7 ' + it.txt : ''),
+                                    oid: it.oid,
+                                    elSig: it.sig,
+                                    ppIdx: it.idx,
+                                    slideIdx: next.slideIdx
+                                });
+                            });
+                        } else if (next.items.length < prev.items.length) {
+                            var nextSigs = {};
+                            next.items.forEach(function (x) { nextSigs[x.sig] = (nextSigs[x.sig] || 0) + 1 });
+                            prev.items.forEach(function (it) {
+                                if (nextSigs[it.sig]) { nextSigs[it.sig]--; return }
+                                record(d, {
+                                    action: 'delete',
+                                    kind: it.kind,
+                                    title: 'Deleted ' + it.label,
+                                    detail: 'Slide ' + (prev.slideIdx + 1) + (it.txt ? ' \u00b7 ' + it.txt : ''),
+                                    oid: it.oid,
+                                    elSig: it.sig,
+                                    ppIdx: it.idx,
+                                    slideIdx: prev.slideIdx,
+                                    isDelete: true
+                                });
+                            });
+                        }
+                    }, 90);
+                });
+                mo.observe(sl, { childList: true, subtree: true });
+
+                var ppInpTmr = 0;
+                sl.addEventListener('focusin', function (ev) {
+                    var sh = ev.target && ev.target.closest ? ev.target.closest('.ppsh') : null;
+                    if (sh) sh._mdLastTxt = (sh.textContent || '').replace(/\s+/g, ' ').trim();
+                });
+                sl.addEventListener('input', function (ev) {
+                    var d = docCur;
+                    if (!d || d.kind !== 'pptx') return;
+                    var sh = ev.target && ev.target.closest ? ev.target.closest('.ppsh') : null;
+                    if (!sh) return;
+                    clearTimeout(ppInpTmr);
+                    ppInpTmr = setTimeout(function () {
+                        if (!docCur || docCur.id !== d.id) return;
+                        if (Date.now() < undoQuietUntil || Date.now() < switchQuietUntil) return;
+                        var curTxt = (sh.textContent || '').replace(/\s+/g, ' ').trim();
+                        if (sh._mdLastTxt !== undefined && curTxt === sh._mdLastTxt) return;
+                        sh._mdLastTxt = curTxt;
+                        var sIdx = (d.pp && d.pp.cur) || 0;
+                        var oid = ensureOid(sh);
+                        var sn = snippetOf(sh);
+                        record(d, {
+                            action: 'edit',
+                            kind: 'text',
+                            title: 'Edited slide text',
+                            detail: 'Slide ' + (sIdx + 1) + (sn ? ' \u00b7 \u201c' + sn + '\u201d' : ''),
+                            oid: oid,
+                            elSig: ppElSig(sh, sIdx),
+                            ppIdx: sh ? (sh.getAttribute('data-i') || '') : '',
+                            slideIdx: sIdx
+                        });
+                        ppSnap = readPpSnap(d);
+                    }, 850);
+                });
+            }
+
+            /* PDF Annotation Observer */
+            function bindPdfObserver() {
+                var box = $('pdfpages');
+                if (!box || box._mdHistObs) return;
+                box._mdHistObs = true;
+                var mo = new MutationObserver(function (muts) {
+                    var d = docCur;
+                    if (!d || d.kind !== 'pdf') return;
+                    if (Date.now() < switchQuietUntil || d.id !== lastDocId) return;
+                    muts.forEach(function (m) {
+                        if (m.type !== 'childList') return;
+                        [].forEach.call(m.addedNodes, function (n) {
+                            if (!n || n.nodeType !== 1) return;
+                            var an = (n.matches && n.matches('g.an,.px-ann,.px-txt,.px-img,.px-sig')) ? n : (n.querySelector ? n.querySelector('g.an,.px-ann,.px-txt,.px-img,.px-sig') : null);
+                            if (!an) return;
+                            var oid = ensureOid(an);
+                            var pg = an.closest && an.closest('.pdfp, .page');
+                            var pIdx = pg ? [].indexOf.call(box.querySelectorAll('.pdfp, .page'), pg) : 0;
+                            var arr = ensureInit(d);
+                            if (arr.some(function (x) { return x.oid === oid && x.action === 'add' })) return;
+                            record(d, {
+                                action: 'add',
+                                kind: 'annotation',
+                                title: 'Added PDF annotation',
+                                detail: 'Page ' + (Math.max(0, pIdx) + 1),
+                                oid: oid,
+                                ppIdx: an.getAttribute('data-i') || '',
+                                pageIdx: Math.max(0, pIdx)
+                            });
+                        });
+                        [].forEach.call(m.removedNodes, function (n) {
+                            if (!n || n.nodeType !== 1 || n.isConnected) return;
+                            var an = (n.matches && n.matches('g.an,.px-ann,.px-txt,.px-img,.px-sig')) ? n : (n.querySelector ? n.querySelector('g.an,.px-ann,.px-txt,.px-img,.px-sig') : null);
+                            if (!an) return;
+                            var oid = an.getAttribute('data-md-oid') || ensureOid(an);
+                            record(d, {
+                                action: 'delete',
+                                kind: 'annotation',
+                                title: 'Deleted PDF annotation',
+                                detail: 'Annotation removed',
+                                oid: oid,
+                                ppIdx: an.getAttribute('data-i') || '',
+                                isDelete: true
+                            });
+                        });
+                    });
+                });
+                mo.observe(box, { childList: true, subtree: true });
+            }
+
+            /* Hook docSelect so every document gets initialized & observers stay synced */
+            if (typeof docSelect === 'function') {
+                var _origDocSel = docSelect;
+                docSelect = function (d) {
+                    switchQuietUntil = Date.now() + 450;
+                    lastDocId = d ? d.id : null;
+                    if (d) ensureInit(d);
+                    var res = _origDocSel.apply(this, arguments);
+                    setTimeout(function () {
+                        bindDocObserver($('docpage'));
+                        bindDocObserver($('docfaith'));
+                        bindPpObserver();
+                        bindPdfObserver();
+                        if (d && d.kind === 'pptx') ppSnap = readPpSnap(d);
+                        else if (d) {
+                            var sf = ($('docfaith') && !$('docfaith').hidden) ? $('docfaith') : $('docpage');
+                            if (sf) d._lastText = (sf.textContent || '').replace(/\s+/g, ' ').trim();
+                        }
+                        if (window.__mdPrefs && window.__mdPrefs.apply) window.__mdPrefs.apply();
+                    }, 120);
+                    return res;
+                };
+            }
+            bindDocObserver($('docpage'));
+            bindDocObserver($('docfaith'));
+            bindPdfObserver();
+            bindPpObserver();
+
+            /* Live Target Lookup + Jump-to-Object */
+            function findLiveEl(d, entry) {
+                if (!d || !entry) return null;
+                if (entry.kind === 'file') return $('docpage') || $('ppslide') || $('pdfpages') || document.body;
+                if (d.kind === 'pptx') {
+                    var cnt = window.__ppFileApi ? window.__ppFileApi.slideCount(d) : 0;
+                    if (entry.kind === 'slide') return (entry.slideIdx >= 0 && entry.slideIdx < cnt) ? ($('ppslide') || true) : null;
+                    var curIdx = (d.pp && d.pp.cur) || 0;
+                    var sl = $('ppslide');
+                    if (sl && entry.slideIdx === curIdx) {
+                        if (entry.oid) {
+                            var byOid = sl.querySelector('[data-md-oid="' + entry.oid + '"]');
+                            if (byOid) return byOid;
+                        }
+                        var shapes = sl.querySelectorAll('.ppsh:not(.ly)');
+                        if (entry.elSig) {
+                            for (var i = 0; i < shapes.length; i++) {
+                                if (ppElSig(shapes[i], curIdx) === entry.elSig) return shapes[i];
+                            }
+                        }
+                        if (entry.ppIdx !== '') {
+                            var byI = sl.querySelector('.ppsh[data-i="' + entry.ppIdx + '"]');
+                            if (byI && classifyPpEl(byI).kind === entry.kind) return byI;
+                        }
+                        return null;
+                    }
+                    // Different slide: check slideHtml
+                    if (entry.slideIdx >= 0 && entry.slideIdx < cnt && window.__ppFileApi) {
+                        var tmp = document.createElement('div');
+                        tmp.innerHTML = window.__ppFileApi.slideHtml(d, entry.slideIdx);
+                        var shs = tmp.querySelectorAll('.ppsh:not(.ly)');
+                        for (var j = 0; j < shs.length; j++) {
+                            if (entry.elSig && ppElSig(shs[j], entry.slideIdx) === entry.elSig) return true;
+                            if (entry.ppIdx !== '' && shs[j].getAttribute('data-i') === entry.ppIdx && classifyPpEl(shs[j]).kind === entry.kind) return true;
+                        }
+                        return null;
+                    }
+                    return null;
+                }
+                if (d.kind === 'pdf') {
+                    var pb = $('pdfpages');
+                    if (!pb) return null;
+                    if (entry.oid) {
+                        var pEl = pb.querySelector('[data-md-oid="' + entry.oid + '"]');
+                        if (pEl) return pEl;
+                    }
+                    if (entry.ppIdx !== '') {
+                        var byAn = pb.querySelector('g.an[data-i="' + entry.ppIdx + '"]');
+                        if (byAn) return byAn;
+                    }
+                    return null;
+                }
+                // DOCX / Text
+                var surfaces = [$('docfaith'), $('docpage')];
+                for (var s = 0; s < surfaces.length; s++) {
+                    var sf = surfaces[s];
+                    if (!sf || sf.hidden) continue;
+                    if (entry.oid) {
+                        var hit = sf.querySelector('[data-md-oid="' + entry.oid + '"]');
+                        if (hit) return hit;
+                    }
+                    if (entry.elSig) {
+                        var cands = sf.querySelectorAll('img,table,svg,canvas,a[href],hr,[data-gfx],[data-sh],[data-sa],[data-chart],[data-m3d],.tbx,.md-tb');
+                        for (var c = 0; c < cands.length; c++) {
+                            var ci = classifyDocEl(cands[c]);
+                            if (ci && docElSig(cands[c], ci) === entry.elSig) {
+                                if (entry.oid) try { cands[c].setAttribute('data-md-oid', entry.oid); } catch (e) { }
+                                return cands[c];
+                            }
+                        }
+                    }
+                }
+                return null;
+            }
+
+            function pulseEl(target) {
+                if (!target || target.nodeType !== 1) return;
+                try { target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); } catch (e) { }
+                target.classList.remove('md-hist-ping');
+                void target.offsetWidth;
+                target.classList.add('md-hist-ping');
+                setTimeout(function () { target.classList.remove('md-hist-ping'); }, 1700);
+            }
+
+            function jumpTo(d, entry, closeFn) {
+                if (!d || !entry) return;
+                if (entry.kind === 'file') {
+                    if (closeFn) closeFn();
+                    return;
+                }
+                var live = findLiveEl(d, entry);
+                if (!live) {
+                    toast('This item has already been deleted. Undo the delete to view it again.');
+                    return;
+                }
+                if (closeFn) closeFn();
+                if (d.kind === 'pptx') {
+                    var curIdx = (d.pp && d.pp.cur) || 0;
+                    if (entry.slideIdx >= 0 && entry.slideIdx !== curIdx && window.__ppFileApi && window.__ppFileApi.goSlide) {
+                        window.__ppFileApi.goSlide(d, entry.slideIdx);
+                    }
+                    setTimeout(function () {
+                        var target = findLiveEl(d, entry);
+                        if (target && target.nodeType === 1) {
+                            pulseEl(target);
+                            try { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); target.click(); } catch (e) { }
+                        }
+                    }, 80);
+                    return;
+                }
+                if (live && live.nodeType === 1) {
+                    setTimeout(function () {
+                        pulseEl(live);
+                        if (live.tagName === 'IMG' || live.matches && live.matches('.w-shape,.md-shape,.sa-wrap,.ppsh')) {
+                            try { live.click(); } catch (e) { }
+                        }
+                    }, 60);
+                }
+            }
+
+            window.__mdHistory = {
+                getList: function (d) { return ensureInit(d); },
+                record: record,
+                isLive: function (d, entry) { return !!findLiveEl(d, entry); },
+                jumpTo: jumpTo,
+                removeIds: function (d, ids) {
+                    if (!d || !Array.isArray(d._hist)) return;
+                    var map = {}; ids.forEach(function (id) { map[id] = 1 });
+                    d._hist = d._hist.filter(function (x) { return !map[x.id] });
+                },
+                clearDoc: function (d) {
+                    if (d) d._hist = [];
+                },
+                syncBind: function () {
+                    bindDocObserver($('docpage'));
+                    bindDocObserver($('docfaith'));
+                    bindPpObserver();
+                    bindPdfObserver();
+                    if (docCur) {
+                        ensureInit(docCur);
+                        lastDocId = docCur.id;
+                        if (docCur.kind === 'pptx') ppSnap = readPpSnap(docCur);
+                    }
+                }
+            };
+        })();
 
         /* Sync selected Save As folder(s) into the top-bar Save dropdown (#ddsave .ddm) */
         (function initTopSaveFolders() {
@@ -41564,7 +44209,7 @@ var sfd = document.createElement('dialog'); sfd.className = 'sdlg';
                 { s: 'Sound', l: 'When to play sounds', d: 'Every click, or only when something opens, closes or finishes', k: 'every click important', t: 'sel', o: [['all', 'Every click'], ['key', 'Only important']], get: function () { return SET.mode }, set: function (v) { SET.mode = v } },
                 { s: 'Sound', l: 'Volume', d: 'How loud the sounds are', k: 'loud quiet', t: 'rng', min: 10, max: 100, get: function () { return Math.round(SET.vol * 100) }, set: function (v) { SET.vol = v / 100 }, after: function () { snd('tap') } },
                 { s: 'Sound', l: 'Dropdown and tick-box sounds', d: 'A tiny tick when you change a dropdown or checkbox', k: 'select checkbox tick', t: 'sw', get: function () { return !!SET.tick }, set: function (v) { SET.tick = v ? 1 : 0 } },
-                { s: 'Appearance', l: 'Theme', d: 'Choose Light, Dark, Professional, Minimalist, Midnight, Warm Paper, Forest, or Automatic', k: 'dark light mode night color scheme professional minimalist midnight paper forest', t: 'sel', o: [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark'], ['professional', 'Professional'], ['minimalist', 'Minimalist'], ['midnight', 'Midnight'], ['paper', 'Warm Paper'], ['forest', 'Forest']], get: function () { return document.documentElement.dataset.theme || 'auto' }, set: function (v) { setAppTheme(v); } },
+                { s: 'Appearance', l: 'Theme', d: 'Choose Light, Dark, Professional, Minimalist, Midnight, Warm Paper, Forest, Custom Theme, or Automatic', k: 'dark light mode night color scheme professional minimalist midnight paper forest custom', t: 'sel', o: [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark'], ['professional', 'Professional'], ['minimalist', 'Minimalist'], ['midnight', 'Midnight'], ['paper', 'Warm Paper'], ['forest', 'Forest'], ['custom', 'Custom Theme']], get: function () { return document.documentElement.dataset.theme || 'auto' }, set: function (v) { setAppTheme(v); } },
                 { s: 'Appearance', l: 'Accent colour', d: 'The colour of buttons and highlights. Default is the original blue', k: 'theme color colour blue green teal orange red pink', t: 'acc', get: function () { return SET.acc }, set: function (v) { SET.acc = v } },
                 { s: 'Appearance', l: 'Smooth animations', d: 'Fades, pops and sliding. Turn off for the plainest, fastest feel', k: 'motion effects reduce transitions', t: 'sw', get: function () { return !!SET.anim }, set: function (v) { SET.anim = v ? 1 : 0 } },
                 { s: 'Quick access', l: 'Show the floating button', d: 'The round + button with New document, Gallery and more', k: 'fab floating shortcut menu', t: 'sw', get: function () { return !!SET.fab }, set: function (v) { SET.fab = v ? 1 : 0 } },
@@ -41599,7 +44244,85 @@ var sfd = document.createElement('dialog'); sfd.className = 'sdlg';
                     var row = document.createElement('div'); row.className = 'setr'; row.innerHTML = '<div class="tx"><b></b><small></small></div>'; row.querySelector('b').textContent = r.l; row.querySelector('small').textContent = r.d;
                     var c, done = function () { ssave(); sApply(); if (r.after) r.after() };
                     if (r.t === 'sw') { c = document.createElement('button'); c.type = 'button'; c.className = 'sw'; c.setAttribute('role', 'switch'); c.setAttribute('aria-label', r.l); c.setAttribute('aria-checked', !!r.get()); c.onclick = function () { var v = c.getAttribute('aria-checked') !== 'true'; r.set(v); c.setAttribute('aria-checked', v); done() } }
-                    else if (r.t === 'sel') { c = document.createElement('select'); c.setAttribute('aria-label', r.l); r.o.forEach(function (o) { c.appendChild(new Option(o[1], o[0])) }); c.value = r.get(); c.onchange = function () { r.set(c.value); done() } }
+                    else if (r.t === 'sel') {
+                        c = document.createElement('button');
+                        c.type = 'button';
+                        c.className = 'md-csel';
+                        c.setAttribute('aria-label', r.l);
+                        c.setAttribute('aria-haspopup', 'listbox');
+                        var isThemeSel = r.l === 'Theme';
+                        function findTh(id) { return (isThemeSel && typeof APP_THEMES !== 'undefined') ? APP_THEMES.filter(function (x) { return x.id === id })[0] : null; }
+                        function paintBtn() {
+                            var curV = String(r.get());
+                            var opt = r.o.filter(function (x) { return String(x[0]) === curV })[0] || r.o[0];
+                            var th = findTh(curV);
+                            c.innerHTML =
+                                '<span class="md-csel-v">' +
+                                    (th && th.ic ? '<span class="md-csel-ic">' + th.ic + '</span>' : '') +
+                                    '<span>' + (opt ? opt[1] : curV) + '</span>' +
+                                '</span>' +
+                                '<svg class="md-csel-ch" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
+                        }
+                        paintBtn();
+                        c.onclick = function (ev) {
+                            ev.stopPropagation();
+                            var old = $('md-csel-pop');
+                            if (old) {
+                                var same = old._anchor === c;
+                                old.remove();
+                                document.querySelectorAll('.md-csel.open').forEach(function (x) { x.classList.remove('open') });
+                                if (same) return;
+                            }
+                            c.classList.add('open');
+                            var curV = String(r.get());
+                            var pop = document.createElement('div');
+                            pop.id = 'md-csel-pop';
+                            pop.className = 'md-cpop';
+                            pop._anchor = c;
+                            r.o.forEach(function (o) {
+                                var b = document.createElement('button');
+                                b.type = 'button';
+                                var on = String(o[0]) === curV;
+                                if (on) b.className = 'on';
+                                var th = findTh(o[0]);
+                                b.innerHTML =
+                                    (th && th.ic ? '<span class="md-cp-ic">' + th.ic + '</span>' : '') +
+                                    '<span style="flex:1">' + o[1] + '</span>' +
+                                    (th && th.ac ? '<span class="md-cp-sw" style="background:' + th.ac + '"></span>' : '') +
+                                    (on ? '<span class="md-cp-ck">\u2713</span>' : '');
+                                b.onclick = function (e2) {
+                                    e2.stopPropagation();
+                                    r.set(o[0]);
+                                    paintBtn();
+                                    pop.remove();
+                                    c.classList.remove('open');
+                                    done();
+                                    if (isThemeSel && $('fbs-ctheme') && !$('fbs-ctheme').hidden) {
+                                        var ap = document.querySelector('#filebs .fbs-stab[data-scat="Appearance"]');
+                                        if (ap) ap.click();
+                                    }
+                                };
+                                pop.appendChild(b);
+                            });
+                            var host = $('filebs') && $('filebs').classList.contains('open') ? $('filebs') : document.body;
+                            host.appendChild(pop);
+                            var ar = c.getBoundingClientRect(), pw = Math.max(ar.width, pop.offsetWidth || 210), ph = pop.offsetHeight || 220;
+                            pop.style.minWidth = Math.round(ar.width) + 'px';
+                            var lx = Math.min(window.innerWidth - pw - 10, Math.max(8, ar.right - pw));
+                            var ty = (ar.bottom + 5 + ph > window.innerHeight - 10) ? Math.max(8, ar.top - ph - 5) : (ar.bottom + 5);
+                            pop.style.left = lx + 'px';
+                            pop.style.top = ty + 'px';
+                            setTimeout(function () {
+                                document.addEventListener('mousedown', function onOut(e3) {
+                                    if (!pop.isConnected) { document.removeEventListener('mousedown', onOut, true); return; }
+                                    if (pop.contains(e3.target) || c.contains(e3.target)) return;
+                                    pop.remove();
+                                    c.classList.remove('open');
+                                    document.removeEventListener('mousedown', onOut, true);
+                                }, true);
+                            }, 0);
+                        };
+                    }
                     else if (r.t === 'rng') { c = document.createElement('input'); c.type = 'range'; c.min = r.min; c.max = r.max; c.value = r.get(); c.setAttribute('aria-label', r.l); c.onchange = function () { r.set(+c.value); done() } }
                     else if (r.t === 'acc') { c = document.createElement('div'); c.className = 'accs';[['default', '']].concat(Object.keys(ACC).map(function (k) { return [k, ACC[k]] })).forEach(function (a) { var b = document.createElement('button'); b.type = 'button'; b.title = a[0]; b.setAttribute('aria-label', a[0]); if (a[1]) b.style.setProperty('--c', a[1]); else b.className = 'def'; if (r.get() === a[0]) b.classList.add('on'), b.style.setProperty('--c', a[1] || '#3358e0'); b.onclick = function () { r.set(a[0]); done(); sRender(w, rawQ, cats) }; c.appendChild(b) }) }
                     else { c = document.createElement('button'); c.type = 'button'; c.textContent = r.b; c.onclick = r.go }
@@ -50501,7 +53224,15 @@ var sfd = document.createElement('dialog'); sfd.className = 'sdlg';
                 };
                 window.__ppFileApi = {
                     newDeck: newDeck,
+                    addPicture: addPicture,
                     slideCount: function (d) { return (d && d.pp) ? slideList(d).length : 0 },
+                    goSlide: function (d, idx) {
+                        if (!d || !d.pp) return;
+                        var list = slideList(d);
+                        idx = Math.max(0, Math.min(list.length - 1, idx | 0));
+                        d.pp.cur = idx;
+                        draw(false);
+                    },
                     sldSize: function (d) { return (d && d.pp) ? sldSize(d) : { w: 960, h: 540 } },
                     slideHtml: function (d, idx) { return (d && d.pp) ? slideHtml(d, idx) : '' },
                     extractText: function (d) {
@@ -50520,9 +53251,12 @@ var sfd = document.createElement('dialog'); sfd.className = 'sdlg';
                         var idxs = onlyCurrent ? [Math.max(0, Math.min(list.length - 1, d.pp.cur || 0))] : list.map(function (_, i) { return i });
                         var slidesMarkup = idxs.map(function (i) { return '<div class="pp-print-slide">' + slideHtml(d, i) + '</div>' }).join('');
                         var escT = String(title || 'Presentation').replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] });
+                        var prP = window.__mdPrefs ? window.__mdPrefs.get() : {};
+                        var frameCss = prP.printFrameSlides ? 'border:1px solid #334155;' : '';
+                        var bgPrintCss = prP.printBackgrounds === false ? '' : '-webkit-print-color-adjust:exact;print-color-adjust:exact;';
                         return '<!doctype html><html><head><meta charset="utf-8"><title>' + escT + '</title><style>' +
-                            '*{box-sizing:border-box}body{margin:0;padding:24px;background:#1e222b;display:flex;flex-direction:column;align-items:center;gap:24px;font-family:Calibri,"Segoe UI",system-ui,sans-serif}' +
-                            '.pp-print-slide{width:' + sz.w + 'px;height:' + sz.h + 'px;position:relative;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.35);background:#fff;page-break-after:always;break-after:page}' +
+                            '*{box-sizing:border-box;' + bgPrintCss + '}body{margin:0;padding:24px;background:#1e222b;display:flex;flex-direction:column;align-items:center;gap:24px;font-family:Calibri,"Segoe UI",system-ui,sans-serif}' +
+                            '.pp-print-slide{width:' + sz.w + 'px;height:' + sz.h + 'px;position:relative;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.35);background:#fff;' + frameCss + 'page-break-after:always;break-after:page}' +
                             '.pp-print-slide:last-child{page-break-after:auto;break-after:auto}' +
                             '.ppsl{position:relative;overflow:hidden}.ppsh{position:absolute;box-sizing:border-box}' +
                             '@media print{@page{size:landscape;margin:0}body{margin:0;padding:0;background:#fff;gap:0}.pp-print-slide{box-shadow:none;margin:0;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}}' +
@@ -50861,6 +53595,7 @@ var sfd = document.createElement('dialog'); sfd.className = 'sdlg';
                     ['O', '.fbs-rail [data-ft="open"]'],
                     ['Z', '.fbs-rail [data-ft="share"]'],
                     ['I', '.fbs-rail [data-ft="info"]'],
+                    ['Y', '.fbs-rail [data-ft="history"]'],
                     ['S', '.fbs-rail [data-fa="save"]'],
                     ['A', '.fbs-rail [data-ft="saveas"]'],
                     ['P', '.fbs-rail [data-ft="print"]'],
@@ -51026,4 +53761,292 @@ var sfd = document.createElement('dialog'); sfd.className = 'sdlg';
             }, true);
             document.addEventListener('pointerdown', function () { if (mode) closeKT(); }, true);
             window.addEventListener('blur', function () { altDownOnly = false; if (mode) closeKT(); });
+        })();
+
+        /* =====================================================================
+           Unified Smooth Close Animator (DOCX, PDF & PPTX Sidebars, Popups,
+           Dropdowns, Context Menus, Submenus, Dialogs & File Backstage)
+           Spawns a non-interactive visual ghost on hide/close/remove so every
+           panel animates out smoothly without blocking clicks or app state.
+           ===================================================================== */
+        (function initSmoothCloseAnimations() {
+            var SEL_RIGHT = '#ppfmtpane,#pp-fmtbg-pane,#ppdespane,#ppclippane,#pp-alt-pane,#pp-ro-pane,#pp-camdes-pane,#pp-viddes-pane,#pp-sades-pane,#pp-chdes-pane,#ppan-side,#ppanpane,#ppane,#rvpane,#rvside,#cxside,#cbside,#edpane,#cfpane,#satxtpane,.sp,.wb-side,.wb-sp,.fbs-sp,.nsp,.olsp,.pgsp,.thsp,.pp-pstsp';
+            var SEL_LEFT = '#docside,#ppside,#pgstrip,#siderail,.mdh-side';
+            var SEL_UP = '#findbar,#vwreadbar,#fbs-sa-selbar,#msf-selbar';
+            var SEL_DOWN = '#ppnotespane';
+            var SEL_BACKSTAGE = '#filebs';
+            var SEL_DLG = 'dialog,.bdlg,.sdlg,.rvdlg,.tbdlg,.ppp-dlg,#dlg,#hfdlg,#inkeqdlg,#shapedlg,#sigdlg,#vwzdlg,#wblangdlg,#wbqatdlg,#pp-cols-dlg,#pp-phtbl-dlg,#mdh-clear-dlg,#rsmodal';
+            var SEL_FADE = '.ppp-ov,.hfov,#pftov,#tbov,#fxov';
+            var SEL_SUB = '.cmsub,.sub,.dsub,.cxsub,.pi-sub,.pp-subm,.ppd-sub,.ppf-sub,.vwr-sub,#pp-a11y-sub,#pp-chsub,#pp-picsub,#pp-sasub,#pp-shsub,#pp-shsub2,#pp-sldctx-sub,#pp-tblsub,#pp-txtsub,#ppfd-sub,#ppfmt-sub,#ppfxsub,#sa-ctxsub,#edsub,#fab-thmsub';
+            var SEL_MENU = '#mdcm,.ctx,.menu,.lmenu,#pp-chctx,#pp-gdctx,#pp-picctx,#pp-sactx,#pp-shctx,#pp-sldctx,#pp-tblctx,#pp-txtctx,#sa-ctxmenu,#pp-minitb,#pp-chmini,#pp-picmini,#pp-samini,#pp-shmini,#pp-tblmini,#tbmini,.cmini,.cdmini';
+            var SEL_POP = '.ddm,.cpg,.cpgwrap,#clpop,#cxpop,#pppop,#pp-drawpop,#pp-inkpop,#pp-a11y-pop,#pp-fbg-colpop,#pp-mini-colpop,#ppfd-colpop,#ppfd-upop,.ppfd-pop,.ppfd-upop,#ppfx-pop,.ppfx-pop,#ppu-cpop,.ppu-cpop,#ppmenu,#ppeq-menu,#openmenu,#tplmenu,#wbqatmenu,.wb-qatmenu,#wbsmenu,.wb-smenu,.wb-pop,.eqpop,.salay-pop,.vwr-menu,#vwzmpop,.zmpop,#md-themepop,#md-csel-pop,.md-cpop,#cth-cpop,.cth-cpop,#fbs-hpop,.fbs-hpop,.fbs-sa-pop,.fbs-ddmenu,.msf-pop,.msf-drop,#fabmenu,#pp-sa-livepv,#ppcd-gal,#ppm3d-gal,#ppshgal,#trgal,#cfgal';
+
+            var activeGhosts = new Map();
+            var busy = false;
+
+            function reducedMotion() {
+                var r = document.documentElement;
+                if (r.classList.contains('noanim') || r.getAttribute('data-reduced-motion') === '1') return true;
+                try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; }
+            }
+
+            function exitKind(el) {
+                if (!el || el.nodeType !== 1 || !el.matches) return null;
+                var cn = typeof el.className === 'string' ? el.className : '';
+                if (cn && cn.indexOf('md-exit-ghost') !== -1) return null;
+                try {
+                    if (el.matches(SEL_BACKSTAGE)) return 'backstage';
+                    if (el.matches(SEL_RIGHT)) return 'right';
+                    if (el.matches(SEL_LEFT)) return 'left';
+                    if (el.matches(SEL_UP)) return 'up';
+                    if (el.matches(SEL_DOWN)) return 'down';
+                    if (el.matches(SEL_DLG)) return 'dlg';
+                    if (el.matches(SEL_FADE)) return 'fade';
+                    if (el.matches(SEL_SUB)) return 'sub';
+                    if (el.matches(SEL_MENU)) return 'menu';
+                    if (el.matches(SEL_POP)) return 'pop';
+                } catch (_) {}
+                return null;
+            }
+
+            function spawnExitGhost(el) {
+                if (busy || reducedMotion() || !el || !el.isConnected) return;
+                var kind = exitKind(el);
+                if (!kind) return;
+                var cs;
+                try { cs = getComputedStyle(el); } catch (_) { return; }
+                if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return;
+                var rect = el.getBoundingClientRect();
+                if (rect.width < 2 || rect.height < 2) return;
+
+                busy = true;
+                try {
+                    var key = el.id || (el.tagName + ':' + (el.className || ''));
+                    var prev = activeGhosts.get(key);
+                    if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+                    var ghost = el.cloneNode(true);
+                    ghost.removeAttribute('id');
+                    var withIds = ghost.querySelectorAll('[id]');
+                    for (var i = 0; i < withIds.length; i++) withIds[i].removeAttribute('id');
+                    var inputs = ghost.querySelectorAll('input[name]');
+                    for (var j = 0; j < inputs.length; j++) inputs[j].removeAttribute('name');
+
+                    if (ghost.tagName === 'DIALOG') ghost.setAttribute('open', '');
+                    ghost.removeAttribute('hidden');
+
+                    var z = parseInt(cs.zIndex, 10);
+                    if (isNaN(z) || z < 20) z = (kind === 'dlg' || kind === 'backstage' || kind === 'fade') ? 10040 : 9990;
+
+                    ghost.style.left = rect.left + 'px';
+                    ghost.style.top = rect.top + 'px';
+                    ghost.style.width = rect.width + 'px';
+                    ghost.style.height = rect.height + 'px';
+                    ghost.style.right = 'auto';
+                    ghost.style.bottom = 'auto';
+                    ghost.style.zIndex = String(z);
+                    ghost.style.display = cs.display;
+                    ghost.style.background = cs.background;
+                    ghost.style.color = cs.color;
+                    ghost.style.border = cs.border;
+                    ghost.style.borderRadius = cs.borderRadius;
+                    ghost.style.boxShadow = cs.boxShadow;
+                    ghost.style.padding = cs.padding;
+                    ghost.style.overflow = cs.overflow;
+                    if (cs.backdropFilter && cs.backdropFilter !== 'none') ghost.style.backdropFilter = cs.backdropFilter;
+
+                    ghost.classList.add('md-exit-ghost', 'md-out-' + kind);
+                    document.body.appendChild(ghost);
+                    activeGhosts.set(key, ghost);
+
+                    var done = false;
+                    var cleanup = function () {
+                        if (done) return;
+                        done = true;
+                        if (activeGhosts.get(key) === ghost) activeGhosts.delete(key);
+                        if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
+                    };
+                    ghost.addEventListener('animationend', cleanup, { once: true });
+                    setTimeout(cleanup, 280);
+                } catch (_) {
+                } finally {
+                    busy = false;
+                }
+            }
+
+            /* Hook 1: Element.prototype.remove */
+            try {
+                var origRemove = Element.prototype.remove;
+                Element.prototype.remove = function () {
+                    spawnExitGhost(this);
+                    return origRemove.apply(this, arguments);
+                };
+            } catch (_) {}
+
+            /* Hook 2: Node.prototype.removeChild */
+            try {
+                var origRemoveChild = Node.prototype.removeChild;
+                Node.prototype.removeChild = function (child) {
+                    if (child && child.nodeType === 1) spawnExitGhost(child);
+                    return origRemoveChild.apply(this, arguments);
+                };
+            } catch (_) {}
+
+            /* Hook 3: HTMLDialogElement.prototype.close */
+            try {
+                if (window.HTMLDialogElement && HTMLDialogElement.prototype.close) {
+                    var origClose = HTMLDialogElement.prototype.close;
+                    HTMLDialogElement.prototype.close = function () {
+                        if (this.open) spawnExitGhost(this);
+                        return origClose.apply(this, arguments);
+                    };
+                }
+            } catch (_) {}
+
+            /* Hook 4: HTMLElement.prototype.hidden setter */
+            try {
+                var hidDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+                if (hidDesc && hidDesc.set && hidDesc.get) {
+                    Object.defineProperty(HTMLElement.prototype, 'hidden', {
+                        configurable: true,
+                        enumerable: hidDesc.enumerable,
+                        get: function () { return hidDesc.get.call(this); },
+                        set: function (v) {
+                            if (v && !hidDesc.get.call(this)) spawnExitGhost(this);
+                            return hidDesc.set.call(this, v);
+                        }
+                    });
+                }
+            } catch (_) {}
+
+            /* Hook 5: Element.prototype.setAttribute('hidden', ...) */
+            try {
+                var origSetAttr = Element.prototype.setAttribute;
+                Element.prototype.setAttribute = function (name, val) {
+                    if (name === 'hidden' && !this.hasAttribute('hidden')) spawnExitGhost(this);
+                    return origSetAttr.apply(this, arguments);
+                };
+            } catch (_) {}
+
+            /* Hook 6: el.style.display = 'none' & el.style.setProperty('display', 'none') */
+            try {
+                var origSetProp = CSSStyleDeclaration.prototype.setProperty;
+                var origGetProp = CSSStyleDeclaration.prototype.getPropertyValue;
+                var origRemProp = CSSStyleDeclaration.prototype.removeProperty;
+                Object.defineProperty(CSSStyleDeclaration.prototype, 'display', {
+                    configurable: true,
+                    enumerable: true,
+                    get: function () { return origGetProp.call(this, 'display'); },
+                    set: function (v) {
+                        if (v === 'none' && this._mdOwner) spawnExitGhost(this._mdOwner);
+                        if (v === '' || v == null) origRemProp.call(this, 'display');
+                        else origSetProp.call(this, 'display', String(v));
+                    }
+                });
+                CSSStyleDeclaration.prototype.setProperty = function (prop, val) {
+                    if (prop === 'display' && val === 'none' && this._mdOwner) spawnExitGhost(this._mdOwner);
+                    return origSetProp.apply(this, arguments);
+                };
+                /* Tag style._mdOwner lazily when accessing .style on matching elements */
+                var styleGetterDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style');
+                if (styleGetterDesc && styleGetterDesc.get) {
+                    Object.defineProperty(HTMLElement.prototype, 'style', {
+                        configurable: true,
+                        enumerable: styleGetterDesc.enumerable,
+                        get: function () {
+                            var st = styleGetterDesc.get.call(this);
+                            if (st && !st._mdOwner && exitKind(this)) st._mdOwner = this;
+                            return st;
+                        }
+                    });
+                }
+            } catch (_) {}
+
+            /* Hook 7: classList.remove('open') on panels/menus */
+            try {
+                var origClsRem = DOMTokenList.prototype.remove;
+                DOMTokenList.prototype.remove = function () {
+                    for (var i = 0; i < arguments.length; i++) {
+                        if (arguments[i] === 'open' && this._mdOwner) spawnExitGhost(this._mdOwner);
+                    }
+                    return origClsRem.apply(this, arguments);
+                };
+                var clsDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'classList');
+                if (clsDesc && clsDesc.get) {
+                    Object.defineProperty(Element.prototype, 'classList', {
+                        configurable: true,
+                        enumerable: clsDesc.enumerable,
+                        get: function () {
+                            var cl = clsDesc.get.call(this);
+                            if (cl && !cl._mdOwner && exitKind(this)) cl._mdOwner = this;
+                            return cl;
+                        }
+                    });
+                }
+            } catch (_) {}
+        })();
+
+        /* =====================================================================
+           Mobile-Only UX Polish (<= 768px):
+           - Auto-centers tapped ribbon tabs, File nav & Settings tabs
+           - Resets newly shown ribbon pane scrollLeft to 0 on tab switch
+           - Clamps fixed popups / dropdowns / color pickers inside viewport
+           ===================================================================== */
+        (function initMobileAppPolish() {
+            function isMob() { return window.innerWidth <= 768; }
+            var POP_SEL = '.ddm,.cpg,.cpgwrap,#clpop,#cxpop,#pppop,#pp-drawpop,#pp-inkpop,#pp-a11y-pop,#pp-fbg-colpop,#pp-mini-colpop,#ppfd-colpop,#ppfd-upop,.ppfd-pop,.ppfd-upop,#ppfx-pop,.ppfx-pop,#ppu-cpop,.ppu-cpop,#ppmenu,#ppeq-menu,#openmenu,#tplmenu,#wbqatmenu,.wb-qatmenu,#wbsmenu,.wb-smenu,.wb-pop,.eqpop,.salay-pop,.vwr-menu,#vwzmpop,.zmpop,#md-themepop,#md-csel-pop,.md-cpop,#cth-cpop,.cth-cpop,#fbs-hpop,.fbs-hpop,.fbs-sa-pop,.fbs-ddmenu,.msf-pop,.msf-drop,#mdcm,.ctx,.menu,.lmenu,#pp-chctx,#pp-gdctx,#pp-picctx,#pp-sactx,#pp-shctx,#pp-sldctx,#pp-tblctx,#pp-txtctx,#sa-ctxmenu,.cmsub,.sub,.dsub,.cxsub,.pi-sub,.pp-subm,.ppd-sub,.ppf-sub,.vwr-sub';
+
+            function clampPop(el) {
+                if (!isMob() || !el || el.nodeType !== 1 || !el.isConnected) return;
+                if (el.classList && el.classList.contains('md-exit-ghost')) return;
+                var cs;
+                try { cs = getComputedStyle(el); } catch (_) { return; }
+                if (!cs || cs.display === 'none' || cs.position !== 'fixed') return;
+                var r = el.getBoundingClientRect();
+                if (r.width < 2 || r.height < 2) return;
+                var vw = window.innerWidth, vh = window.innerHeight, pad = 8;
+                var nx = r.left, ny = r.top;
+                if (r.right > vw - pad) nx = Math.max(pad, vw - r.width - pad);
+                if (nx < pad) nx = pad;
+                if (r.bottom > vh - pad) ny = Math.max(pad, vh - r.height - pad);
+                if (ny < pad) ny = pad;
+                if (Math.abs(nx - r.left) > 1) { el.style.left = Math.round(nx) + 'px'; el.style.right = 'auto'; }
+                if (Math.abs(ny - r.top) > 1) { el.style.top = Math.round(ny) + 'px'; el.style.bottom = 'auto'; }
+            }
+
+            document.addEventListener('click', function (e) {
+                if (!isMob()) return;
+                var t = e.target && e.target.closest ? e.target.closest(':is(#doctools,#pdftools,#pptools) .rtabs > button, #filebs .fbs-nav, #filebs .fbs-stab, .fbs-hpill, .fbs-pill') : null;
+                if (t && t.scrollIntoView) {
+                    try { t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+                }
+                if (t && t.closest && t.closest('.rtabs')) {
+                    requestAnimationFrame(function () {
+                        var rib = t.closest('#doctools, #pdftools, #pptools');
+                        var pane = rib && rib.querySelector('.rpane:not([hidden])');
+                        if (pane) pane.scrollLeft = 0;
+                    });
+                }
+                /* Clamp any popup opened by this tap */
+                setTimeout(function () {
+                    if (!isMob()) return;
+                    var pops = document.querySelectorAll(POP_SEL);
+                    for (var i = 0; i < pops.length; i++) clampPop(pops[i]);
+                }, 40);
+            }, true);
+
+            if (window.MutationObserver) {
+                new MutationObserver(function (muts) {
+                    if (!isMob()) return;
+                    for (var i = 0; i < muts.length; i++) {
+                        var nodes = muts[i].addedNodes;
+                        for (var j = 0; j < nodes.length; j++) {
+                            var n = nodes[j];
+                            if (n && n.nodeType === 1 && n.matches && n.matches(POP_SEL)) {
+                                (function (el) { requestAnimationFrame(function () { clampPop(el); }); })(n);
+                            }
+                        }
+                    }
+                }).observe(document.documentElement, { childList: true, subtree: true });
+            }
         })();

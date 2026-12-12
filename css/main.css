@@ -9829,3 +9829,794 @@ html:not(.pghdr) #ppbody #ppside #ppthumbs { padding-top: 28px }
 :is(#doctools, #pdftools, #pptools) .rpane .pp-gal {
     border-radius: 2px !important;
 }
+
+/* ==========================================================================
+   Unified Smooth Motion & Transitions System (DOCX, PDF & PPTX Viewers)
+   - GPU-composited opacity + transform keyframes ending at `transform: none`
+     (never breaks `position: fixed` descendants or causes zoom flicker)
+   - Covers every sidebar, task pane, dropdown, popup, color picker, gallery,
+     context menu, submenu, mini toolbar, dialog, backstage & ribbon tab pane
+   - Respects Settings -> Smooth animations (`html.noanim`),
+     `:root[data-reduced-motion="1"]`, and `prefers-reduced-motion: reduce`
+   ========================================================================== */
+@keyframes mdPopIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdMenuIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.965);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdSubIn {
+    from {
+        opacity: 0;
+        transform: translateX(-8px) scale(0.975);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdSideRightIn {
+    from {
+        opacity: 0;
+        transform: translateX(22px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdSideLeftIn {
+    from {
+        opacity: 0;
+        transform: translateX(-18px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdBarDownIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdBarUpIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdDlgIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes mdTabPaneIn {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@keyframes mdBackstageIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 1. Ribbon tab panes across DOCX, PDF & PPTX */
+:is(#doctools, #pdftools, #pptools) .rpane:not([hidden]) {
+    animation: mdTabPaneIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(#doctools, #pdftools, #pptools) .rtabs > button,
+:is(#doctools, #pdftools, #pptools) .rpane :is(.tb, .wsc, .pp-gal, button, select) {
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(#doctools, #pdftools, #pptools) .rpane .tb:active {
+    transform: scale(0.965);
+}
+
+/* 2. All ribbon dropdowns, popups, color pickers & galleries */
+:is(
+    .ddm, .cpg, .cpgwrap,
+    #clpop, #cxpop, #pppop, #pp-drawpop, #pp-inkpop, #pp-a11y-pop,
+    #pp-fbg-colpop, #pp-mini-colpop, #ppfd-colpop, #ppfd-upop,
+    .ppfd-pop, .ppfd-upop, #ppfx-pop, .ppfx-pop, #ppu-cpop, .ppu-cpop,
+    #ppmenu, #ppeq-menu, #openmenu, #tplmenu, #wbqatmenu, .wb-qatmenu,
+    #wbsmenu, .wb-smenu, .wb-pop, .eqpop, .salay-pop, .vwr-menu,
+    #vwzmpop, .zmpop, #md-themepop, #md-csel-pop, .md-cpop,
+    #cth-cpop, .cth-cpop, #fbs-hpop, .fbs-hpop, .fbs-sa-pop, .fbs-ddmenu,
+    .msf-pop, .msf-drop, #fabmenu, #pp-sa-livepv,
+    #ppcd-gal, #ppm3d-gal, #ppshgal, #trgal, #cfgal
+):not([hidden]) {
+    transform-origin: top center;
+    animation: mdPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 3. All right-click context menus & floating mini toolbars */
+:is(
+    #mdcm, .ctx, .menu, .lmenu,
+    #pp-chctx, #pp-gdctx, #pp-picctx, #pp-sactx, #pp-shctx, #pp-sldctx, #pp-tblctx, #pp-txtctx, #sa-ctxmenu,
+    #pp-minitb, #pp-chmini, #pp-picmini, #pp-samini, #pp-shmini, #pp-tblmini, #tbmini,
+    .cmini, .cdmini, #mdcm .cmini
+):not([hidden]) {
+    transform-origin: top left;
+    animation: mdMenuIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 4. All cascading submenus */
+:is(
+    .cmsub, .sub, .dsub, .cxsub, .pi-sub, .pp-subm, .ppd-sub, .ppf-sub, .vwr-sub,
+    #pp-a11y-sub, #pp-chsub, #pp-picsub, #pp-sasub, #pp-shsub, #pp-shsub2,
+    #pp-sldctx-sub, #pp-tblsub, #pp-txtsub, #ppfd-sub, #ppfmt-sub, #ppfxsub,
+    #sa-ctxsub, #edsub, #fab-thmsub
+):not([hidden]) {
+    transform-origin: left top;
+    animation: mdSubIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 5. All right-hand sidebars & task panes across PPTX, DOCX & PDF */
+:is(
+    #ppfmtpane, #pp-fmtbg-pane, #ppdespane, #ppclippane,
+    #pp-alt-pane, #pp-ro-pane, #pp-camdes-pane, #pp-viddes-pane,
+    #pp-sades-pane, #pp-chdes-pane, #ppan-side, #ppanpane, #ppane,
+    #rvpane, #rvside, #cxside, #cbside, #edpane, #cfpane, #satxtpane,
+    .sp, .wb-side, .wb-sp, .fbs-sp, .nsp, .olsp, .pgsp, .thsp, .pp-pstsp
+):not([hidden]) {
+    animation: mdSideRightIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 6. All left-hand sidebars & page/slide thumbnail strips */
+:is(#docside, #ppside, #pgstrip, #siderail, .mdh-side):not([hidden]) {
+    animation: mdSideLeftIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#docside, #ppside, #pgstrip {
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* 7. Top & bottom utility bars (Find, Notes, Read Mode, Selection bars) */
+:is(#findbar, #vwreadbar, #fbs-sa-selbar, #msf-selbar):not([hidden]) {
+    animation: mdBarDownIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#ppnotespane:not([hidden]) {
+    animation: mdBarUpIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 8. All dialogs, modals, overlays & File backstage */
+dialog[open],
+:is(
+    .bdlg, .sdlg, .rvdlg, .tbdlg, .ppp-dlg,
+    #dlg, #hfdlg, #inkeqdlg, #shapedlg, #sigdlg, #vwzdlg, #wblangdlg, #wbqatdlg,
+    #pp-cols-dlg, #pp-phtbl-dlg, #mdh-clear-dlg, #rsmodal
+):not([hidden]) {
+    animation: mdDlgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+dialog[open]::backdrop {
+    animation: mdBackdropIn 0.18s ease;
+}
+:is(.ppp-ov, .hfov, #pftov, #tbov, #fxov):not([hidden]) {
+    animation: mdBackdropIn 0.18s ease;
+}
+#filebs:not([hidden]) {
+    animation: mdBackstageIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#filebs .fbs-pane {
+    animation: mdTabPaneIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 9. Smooth micro-transitions on interactive items inside popups & sidebars */
+:is(
+    .ddm, .cpg, #pppop, #mdcm, .ctx, .menu, .wb-pop, .md-cpop,
+    #ppfmtpane, #pp-fmtbg-pane, #ppdespane, #ppclippane, #pp-sades-pane, #pp-chdes-pane,
+    #rvpane, #rvside, #edpane, #cfpane, #cbside, #cxside, .sp, #filebs
+) :is(button, .it, .mi, .cmi, .swatch, .cpgi, .pp-sw, .ppfd-sec-h, .fbs-nav, .fbs-set-tab, summary, [role="menuitem"], [role="option"]) {
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+}
+:is(#ppfmtpane, #pp-fmtbg-pane, #ppdespane, #ppclippane, #rvpane, #edpane, #cfpane, .sp) :is(svg.cv, svg.car, .chev, .ppfd-chev) {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 10. Smooth closing animations for all sidebars, popups, menus, dialogs & backstage */
+@keyframes mdPopOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(-5px) scale(0.97); }
+}
+@keyframes mdMenuOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(-4px) scale(0.965); }
+}
+@keyframes mdSubOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(-8px) scale(0.975); }
+}
+@keyframes mdSideRightOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(22px); }
+}
+@keyframes mdSideLeftOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(-18px); }
+}
+@keyframes mdBarUpOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes mdBarDownOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(12px); }
+}
+@keyframes mdDlgOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: scale(0.95) translateY(8px); }
+}
+@keyframes mdBackstageOut {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(-10px); }
+}
+@keyframes mdBackdropOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+.md-exit-ghost {
+    position: fixed !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    box-sizing: border-box !important;
+    will-change: opacity, transform;
+}
+.md-exit-ghost.md-out-pop { animation: mdPopOut 0.15s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-menu { animation: mdMenuOut 0.13s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-sub { animation: mdSubOut 0.13s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-right { animation: mdSideRightOut 0.21s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-left { animation: mdSideLeftOut 0.2s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-up { animation: mdBarUpOut 0.16s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-down { animation: mdBarDownOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-dlg { animation: mdDlgOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-backstage { animation: mdBackstageOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+.md-exit-ghost.md-out-fade { animation: mdBackdropOut 0.15s ease forwards !important; }
+
+/* 11. Respect user reduced-motion preference & Settings -> Smooth animations off */
+html.noanim *,
+html.noanim *::before,
+html.noanim *::after,
+:root[data-reduced-motion="1"] *,
+:root[data-reduced-motion="1"] *::before,
+:root[data-reduced-motion="1"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(#doctools, #pdftools, #pptools) .rpane,
+    .ddm, .cpg, .cpgwrap, #pppop, #mdcm, .ctx, .menu, .cmsub,
+    #ppfmtpane, #pp-fmtbg-pane, #ppdespane, #ppclippane,
+    #docside, #ppside, #pgstrip, #findbar, #ppnotespane, #filebs, dialog[open],
+    .md-exit-ghost {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ==========================================================================
+   MOBILE-ONLY OFFICIAL-APP RESPONSIVE SYSTEM (@media (max-width: 768px))
+   - Zero impact on desktop (> 768px)
+   - Smooth horizontal touch scrolling on EVERY ribbon tab bar, ribbon pane,
+     File rail, Settings category bar, filter pills & preset strips
+   - Full-width native-app layout for File Backstage, Settings, Home & Viewers
+   - Sleek bottom-sheet presentation for right-hand sidebars & task panes
+   - Viewport-clamped popups, dropdowns, color pickers, context menus & dialogs
+   ========================================================================== */
+@media (max-width: 768px) {
+    html, body {
+        max-width: 100vw;
+        overflow-x: hidden;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 1. Every Ribbon Tab Bar & Tool Pane (DOCX, PDF, PPTX) — buttery horizontal scroll */
+    :is(#doctools, #pdftools, #pptools) {
+        max-width: 100vw !important;
+        overflow: hidden !important;
+    }
+    :is(#doctools, #pdftools, #pptools) .rtabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        scroll-behavior: smooth;
+        scroll-snap-type: x proximity;
+        gap: 2px !important;
+        padding: 0 6px !important;
+        touch-action: pan-x;
+        overscroll-behavior-x: contain;
+    }
+    :is(#doctools, #pdftools, #pptools) .rtabs::-webkit-scrollbar {
+        display: none;
+    }
+    :is(#doctools, #pdftools, #pptools) .rtabs > button {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        scroll-snap-align: start;
+        min-height: 36px !important;
+        padding: 0 12px !important;
+        font-size: 13px !important;
+    }
+    :is(#doctools, #pdftools, #pptools) .rpane:not([hidden]) {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        zoom: 1 !important;
+        transform: none;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        scroll-behavior: smooth;
+        scroll-snap-type: x proximity;
+        padding: 4px 10px 6px !important;
+        gap: 4px !important;
+        touch-action: pan-x;
+        overscroll-behavior-x: contain;
+        box-sizing: border-box !important;
+    }
+    :is(#doctools, #pdftools, #pptools) .rpane::-webkit-scrollbar {
+        display: none;
+    }
+    :is(#doctools, #pdftools, #pptools) .rpane > .wg,
+    :is(#doctools, #pdftools, #pptools) .rpane > .rg,
+    :is(#doctools, #pdftools, #pptools) .rpane > .rgrp {
+        flex: 0 0 auto !important;
+        scroll-snap-align: start;
+    }
+    /* Comfortable touch targets in ribbon */
+    :is(#doctools, #pdftools, #pptools) .rpane .tb {
+        min-height: 30px;
+    }
+
+    /* 2. Top App Header / Title Bar / QAT — clean compact mobile bar */
+    #docbar, #ppbar, #vwbar, header, .topbar {
+        max-width: 100vw !important;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    #docbar::-webkit-scrollbar, #ppbar::-webkit-scrollbar, #vwbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* 3. Viewers Workspace: maximize document/slide width on mobile */
+    #docmain, #ppmain, #pdfmain {
+        max-width: 100vw !important;
+        overflow: hidden !important;
+    }
+    /* PPTX & DOCX left thumbnail sidebars: compact horizontal filmstrip / drawer feel */
+    #ppside:not([hidden]) {
+        width: 66px !important;
+        min-width: 66px !important;
+        max-width: 66px !important;
+        padding: 4px !important;
+    }
+    #docside:not([hidden]) {
+        width: 66px !important;
+        min-width: 66px !important;
+        max-width: 66px !important;
+    }
+    #pgstrip:not([hidden]) {
+        width: 66px !important;
+        min-width: 66px !important;
+        max-width: 66px !important;
+    }
+    /* Status bars: single-line horizontally scrollable on mobile */
+    #docstat, #ppstat, .statusbar, .pp-stat {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #docstat::-webkit-scrollbar, #ppstat::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* 4. Right-Hand Sidebars & Task Panes -> Official App Bottom Sheets on Mobile */
+    :is(
+        #ppfmtpane, #pp-fmtbg-pane, #ppdespane, #ppclippane,
+        #pp-alt-pane, #pp-ro-pane, #pp-camdes-pane, #pp-viddes-pane,
+        #pp-sades-pane, #pp-chdes-pane, #ppan-side, #ppanpane, #ppane,
+        #rvpane, #rvside, #cxside, #cbside, #edpane, #cfpane, #satxtpane,
+        .sp, .wb-side, .wb-sp, .nsp, .olsp, .pgsp, .thsp, .pp-pstsp
+    ):not([hidden]) {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        min-width: 0 !important;
+        height: auto !important;
+        max-height: 74dvh !important;
+        z-index: 9500 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-bottom: none !important;
+        border-top: 1px solid var(--line, rgba(255,255,255,.14)) !important;
+        border-radius: 14px 14px 0 0 !important;
+        box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.36) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+        animation: mdBarUpIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    /* 5. File Backstage (#filebs) — Official Mobile App Top-Nav Layout */
+    #filebs {
+        flex-direction: column !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        overflow: hidden !important;
+    }
+    #filebs .fbs-rail {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100vw !important;
+        height: auto !important;
+        flex: 0 0 auto !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px !important;
+        gap: 4px !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--line, rgba(255,255,255,.1)) !important;
+        box-sizing: border-box !important;
+        touch-action: pan-x;
+    }
+    #filebs .fbs-rail::-webkit-scrollbar {
+        display: none;
+    }
+    #filebs .fbs-rail .fbs-div {
+        width: 1px !important;
+        height: 20px !important;
+        margin: 0 4px !important;
+        flex: 0 0 auto !important;
+    }
+    #filebs .fbs-rail .fbs-sp {
+        display: none !important;
+    }
+    #filebs .fbs-rail .fbs-back,
+    #filebs .fbs-rail .fbs-nav {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        white-space: nowrap !important;
+        scroll-snap-align: start;
+        padding: 8px 12px !important;
+        min-height: 38px !important;
+        border-radius: 6px !important;
+        border-left: none !important;
+        box-shadow: none !important;
+        gap: 6px !important;
+        font-size: 13px !important;
+    }
+    #filebs .fbs-rail .fbs-nav.on {
+        box-shadow: inset 0 -2.5px 0 var(--accent, #3b82f6) !important;
+    }
+    #filebs .fbs-main {
+        width: 100% !important;
+        max-width: 100vw !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        padding: 14px 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        box-sizing: border-box !important;
+    }
+    #filebs .fbs-pane {
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #filebs .fbs-hdr {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        margin-bottom: 12px !important;
+    }
+    #filebs .fbs-h1 {
+        font-size: 20px !important;
+    }
+    #filebs .fbs-srch,
+    #filebs .fbs-hsearch {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #filebs .fbs-grid2,
+    #filebs .fbs-prgrid,
+    #filebs .fbs-qat-grid,
+    #filebs .fbs-leg-grid,
+    #filebs .fbs-sys-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+    #filebs .fbs-cards,
+    #filebs .fbs-trow {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        gap: 10px !important;
+        padding-bottom: 4px !important;
+    }
+    #filebs .fbs-cards::-webkit-scrollbar,
+    #filebs .fbs-trow::-webkit-scrollbar {
+        display: none;
+    }
+    #filebs .fbs-cards > *,
+    #filebs .fbs-trow > * {
+        flex: 0 0 156px !important;
+        scroll-snap-align: start;
+    }
+
+    /* 6. Settings Page — Responsive Horizontal Category Bar + Stacked Cards */
+    #filebs .fbs-setlayout {
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        gap: 12px !important;
+        width: 100% !important;
+    }
+    #filebs .fbs-setnav {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        position: static !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        padding: 6px !important;
+        gap: 4px !important;
+        border-radius: 8px !important;
+        box-sizing: border-box !important;
+        touch-action: pan-x;
+    }
+    #filebs .fbs-setnav::-webkit-scrollbar {
+        display: none;
+    }
+    #filebs .fbs-setnav-grp {
+        display: none !important;
+    }
+    #filebs .fbs-stab {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        white-space: nowrap !important;
+        scroll-snap-align: start;
+        padding: 8px 12px !important;
+        min-height: 36px !important;
+        border-left: none !important;
+        border-radius: 6px !important;
+        font-size: 12.5px !important;
+    }
+    #filebs .fbs-stab.on {
+        box-shadow: inset 0 -2px 0 var(--accent, #3b82f6) !important;
+    }
+    #filebs .fbs-setbody {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+    }
+    #filebs .fbs-prow,
+    #filebs .fbs-ptrow,
+    #filebs .fbs-meta-row,
+    #filebs .fbs-leg-delrow {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+        padding: 12px !important;
+    }
+    #filebs .fbs-prow > :last-child,
+    #filebs .fbs-pselw,
+    #filebs .fbs-pinp,
+    #filebs .md-csel {
+        max-width: 100% !important;
+    }
+    #filebs .fbs-psec-hd {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+    /* Custom Theme Studio on mobile */
+    .cth-presets {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        padding-bottom: 4px !important;
+    }
+    .cth-presets::-webkit-scrollbar { display: none; }
+    .cth-pre { flex: 0 0 auto !important; }
+    .cth-prev {
+        flex-direction: column !important;
+    }
+    .cth-pside {
+        width: 100% !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--line, rgba(255,255,255,.1)) !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+    }
+    .cth-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* 7. Save As & History inside File Backstage on mobile */
+    #filebs .fbs-sa-wrap {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+    #filebs .fbs-sa-locs {
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        scrollbar-width: none;
+        gap: 6px !important;
+        padding-bottom: 4px !important;
+    }
+    #filebs .fbs-sa-locs::-webkit-scrollbar { display: none; }
+    #filebs .fbs-sa-loc {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+    }
+    #filebs .fbs-sa-form,
+    #filebs .fbs-sa-bar,
+    #filebs .fbs-hctrl {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+    #filebs .fbs-hpills,
+    #filebs .fbs-pills {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        max-width: 100% !important;
+    }
+    #filebs .fbs-hpills::-webkit-scrollbar,
+    #filebs .fbs-pills::-webkit-scrollbar { display: none; }
+    #filebs .fbs-hpill,
+    #filebs .fbs-pill { flex: 0 0 auto !important; white-space: nowrap !important; }
+
+    /* 8. All Popups, Dropdowns, Color Pickers, Context Menus & Dialogs — Viewport-Clamped & Scrollable */
+    :is(
+        .ddm, .cpg, .cpgwrap,
+        #clpop, #cxpop, #pppop, #pp-drawpop, #pp-inkpop, #pp-a11y-pop,
+        #pp-fbg-colpop, #pp-mini-colpop, #ppfd-colpop, #ppfd-upop,
+        .ppfd-pop, .ppfd-upop, #ppfx-pop, .ppfx-pop, #ppu-cpop, .ppu-cpop,
+        #ppmenu, #ppeq-menu, #openmenu, #tplmenu, #wbqatmenu, .wb-qatmenu,
+        #wbsmenu, .wb-smenu, .wb-pop, .eqpop, .salay-pop, .vwr-menu,
+        #vwzmpop, .zmpop, #md-themepop, #md-csel-pop, .md-cpop,
+        #cth-cpop, .cth-cpop, #fbs-hpop, .fbs-hpop, .fbs-sa-pop, .fbs-ddmenu,
+        .msf-pop, .msf-drop, #fabmenu,
+        #mdcm, .ctx, .menu, .lmenu,
+        #pp-chctx, #pp-gdctx, #pp-picctx, #pp-sactx, #pp-shctx, #pp-sldctx, #pp-tblctx, #pp-txtctx, #sa-ctxmenu,
+        .cmsub, .sub, .dsub, .cxsub, .pi-sub, .pp-subm, .ppd-sub, .ppf-sub, .vwr-sub
+    ) {
+        max-width: calc(100vw - 16px) !important;
+        max-height: 75dvh !important;
+        overflow-y: auto !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        box-sizing: border-box !important;
+    }
+    dialog[open],
+    :is(.bdlg, .sdlg, .rvdlg, .tbdlg, .ppp-dlg, #dlg, #hfdlg, #inkeqdlg, #shapedlg, #sigdlg, #vwzdlg, #wblangdlg, #wbqatdlg, #pp-cols-dlg, #pp-phtbl-dlg, #mdh-clear-dlg, #rsmodal) {
+        max-width: calc(100vw - 20px) !important;
+        max-height: 86dvh !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 9. Home Screen & Floating Action Button Mobile Polish */
+    #home-redesign, .mdh-wrap, .mdh-main {
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
+    }
+    #mdh-sbar, .mdh-chips, .mdh-tabs {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none;
+        flex-wrap: nowrap !important;
+    }
+    #mdh-sbar::-webkit-scrollbar, .mdh-chips::-webkit-scrollbar, .mdh-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    #fabmenu {
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+        right: 12px !important;
+    }
+}
+
+/* Extra-compact phones (<= 480px) */
+@media (max-width: 480px) {
+    #ppside:not([hidden]),
+    #docside:not([hidden]),
+    #pgstrip:not([hidden]) {
+        width: 54px !important;
+        min-width: 54px !important;
+        max-width: 54px !important;
+    }
+    :is(#doctools, #pdftools, #pptools) .rtabs > button {
+        padding: 0 10px !important;
+        font-size: 12.5px !important;
+    }
+}

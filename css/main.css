@@ -15,7 +15,7 @@
         }
 
         @media (prefers-color-scheme:dark) {
-            :root:not([data-theme="light"]) {
+            :root:not([data-theme]) {
                 --bg: #0a0d12;
                 --panel: #12161d;
                 --card: #1a212b;
@@ -45,6 +45,86 @@
             --stage: #040608;
             --shadow: 0 8px 28px rgba(0, 0, 0, .35);
             --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%238693a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            color-scheme: dark
+        }
+
+        :root[data-theme="professional"] {
+            --bg: #eef2f7;
+            --panel: #ffffff;
+            --card: #f6f8fb;
+            --ink: #0f172a;
+            --mute: #475569;
+            --line: #d4dde9;
+            --accent: #1d4ed8;
+            --accent-ink: #ffffff;
+            --soft: #e0ebff;
+            --stage: #0b1220;
+            --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 22px rgba(15, 23, 42, .07);
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23475569' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            color-scheme: light
+        }
+
+        :root[data-theme="minimalist"] {
+            --bg: #f8f8f8;
+            --panel: #ffffff;
+            --card: #f3f3f4;
+            --ink: #111111;
+            --mute: #6b7280;
+            --line: #e4e4e7;
+            --accent: #18181b;
+            --accent-ink: #ffffff;
+            --soft: #ececef;
+            --stage: #09090b;
+            --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 18px rgba(0, 0, 0, .05);
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            color-scheme: light
+        }
+
+        :root[data-theme="midnight"] {
+            --bg: #070b14;
+            --panel: #0f1629;
+            --card: #162038;
+            --ink: #eef2ff;
+            --mute: #94a3b8;
+            --line: #1e2d4d;
+            --accent: #38bdf8;
+            --accent-ink: #041322;
+            --soft: #132c4a;
+            --stage: #03060d;
+            --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            color-scheme: dark
+        }
+
+        :root[data-theme="paper"] {
+            --bg: #f3ede2;
+            --panel: #fcf9f2;
+            --card: #eee6d8;
+            --ink: #292524;
+            --mute: #78716c;
+            --line: #ded5c4;
+            --accent: #b45309;
+            --accent-ink: #ffffff;
+            --soft: #f5e6cf;
+            --stage: #1c1917;
+            --shadow: 0 1px 2px rgba(41, 37, 36, .06), 0 8px 22px rgba(41, 37, 36, .07);
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2378716c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            color-scheme: light
+        }
+
+        :root[data-theme="forest"] {
+            --bg: #07130f;
+            --panel: #0d1f19;
+            --card: #132c24;
+            --ink: #ecfdf5;
+            --mute: #86b3a4;
+            --line: #1c3d32;
+            --accent: #10b981;
+            --accent-ink: #031a12;
+            --soft: #103528;
+            --stage: #030a07;
+            --shadow: 0 8px 28px rgba(0, 0, 0, .42);
+            --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%2386b3a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
             color-scheme: dark
         }
 
@@ -1750,12 +1830,14 @@
         }
 
         @media (prefers-color-scheme:dark) {
-            :root:not([data-theme="light"]) {
+            :root:not([data-theme]) {
                 color-scheme: dark
             }
         }
 
-        :root[data-theme="dark"] {
+        :root[data-theme="dark"],
+        :root[data-theme="midnight"],
+        :root[data-theme="forest"] {
             color-scheme: dark
         }
 
@@ -2656,6 +2738,14 @@
             font-weight: 700
         }
 
+        #doctools .cl:has(svg, i.bar) span,
+        #pdftools .cl:has(svg, i.bar) span,
+        #pptools .cl:has(svg, i.bar) span {
+            border-bottom: 0 !important;
+            font-weight: inherit;
+            padding: 0
+        }
+
         #doctools .cl.hl span {
             border-bottom-color: var(--sw, #ffff00)
         }
@@ -2697,7 +2787,7 @@
             overflow-wrap: anywhere
         }
 
-        #docfaith { flex: none; margin: 0 auto; max-width: none; }
+        #docfaith { flex: none; width: fit-content; margin: 0 auto; max-width: none; }
 #docfaith .docx-wrapper { background: transparent; padding: 0; display: flex; flex-flow: column; align-items: center; }
 #docfaith .docx-wrapper > section.docx { background: #fff; color: #111; box-shadow: var(--shadow); margin-bottom: 22px; overflow: hidden; }
 #docfaith[hidden] { display: none; }
@@ -4300,7 +4390,7 @@
         }
 
         @media (prefers-color-scheme:dark) {
-            :root:not([data-theme="light"]) {
+            :root:not([data-theme]) {
                 --bg: #0c0f15;
                 --panel: #141922;
                 --card: #1a202b;
@@ -4325,6 +4415,71 @@
             --accent-ink: #0a1020;
             --soft: #1b2646;
             --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 36px -10px rgba(0, 0, 0, .55)
+        }
+
+        :root[data-theme="professional"] {
+            --bg: #eef2f7;
+            --panel: #ffffff;
+            --card: #f6f8fb;
+            --ink: #0f172a;
+            --mute: #475569;
+            --line: #d4dde9;
+            --accent: #1d4ed8;
+            --accent-ink: #ffffff;
+            --soft: #e0ebff;
+            --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 22px rgba(15, 23, 42, .07)
+        }
+
+        :root[data-theme="minimalist"] {
+            --bg: #f8f8f8;
+            --panel: #ffffff;
+            --card: #f3f3f4;
+            --ink: #111111;
+            --mute: #6b7280;
+            --line: #e4e4e7;
+            --accent: #18181b;
+            --accent-ink: #ffffff;
+            --soft: #ececef;
+            --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 18px rgba(0, 0, 0, .05)
+        }
+
+        :root[data-theme="midnight"] {
+            --bg: #070b14;
+            --panel: #0f1629;
+            --card: #162038;
+            --ink: #eef2ff;
+            --mute: #94a3b8;
+            --line: #1e2d4d;
+            --accent: #38bdf8;
+            --accent-ink: #041322;
+            --soft: #132c4a;
+            --shadow: 0 8px 28px rgba(0, 0, 0, .45)
+        }
+
+        :root[data-theme="paper"] {
+            --bg: #f3ede2;
+            --panel: #fcf9f2;
+            --card: #eee6d8;
+            --ink: #292524;
+            --mute: #78716c;
+            --line: #ded5c4;
+            --accent: #b45309;
+            --accent-ink: #ffffff;
+            --soft: #f5e6cf;
+            --shadow: 0 1px 2px rgba(41, 37, 36, .06), 0 8px 22px rgba(41, 37, 36, .07)
+        }
+
+        :root[data-theme="forest"] {
+            --bg: #07130f;
+            --panel: #0d1f19;
+            --card: #132c24;
+            --ink: #ecfdf5;
+            --mute: #86b3a4;
+            --line: #1c3d32;
+            --accent: #10b981;
+            --accent-ink: #031a12;
+            --soft: #103528;
+            --shadow: 0 8px 28px rgba(0, 0, 0, .42)
         }
 
         * {
@@ -4427,6 +4582,22 @@
             overscroll-behavior: contain;
             background: color-mix(in srgb, var(--bg) 55%, var(--card));
             padding: 28px 16px 90px
+        }
+
+        #docscroll:has(> #docpage:not([hidden])),
+        #docscroll:has(> #docfaith:not([hidden])) {
+            display: flex;
+            flex-direction: column;
+            padding: 28px 16px;
+        }
+
+        #docpage,
+        #docfaith {
+            margin: auto;
+        }
+
+        #docfaith .docx-wrapper > section.docx:last-child {
+            margin-bottom: 0;
         }
 
         #docpage {
@@ -9490,12 +9661,171 @@ html:not(.pghdr) #ppbody #ppside #ppthumbs { padding-top: 28px }
     box-shadow: none !important;
 }
 #doctools .rtabs > button.on::after {
-    background: #3b82f6 !important;
+    background: var(--ico-acc, var(--accent, #3b82f6)) !important;
 }
 #pptools .rtabs > button.on::after {
-    background: #e97132 !important;
+    background: var(--ico-acc, #e97132) !important;
 }
 #pdftools .rtabs > button.on::after,
 #doctools .rtabs > button[data-p="pdfedit"].on::after {
-    background: #ef4444 !important;
+    background: var(--ico-acc, #ef4444) !important;
+}
+
+/* ==========================================================================
+   Theme-adaptive ribbon icon colors across DOCX, PDF & PPTX (all tabs,
+   including hidden contextual tabs: Shape Format, Picture Format, SmartArt,
+   Table Design/Layout, Chart Design, Camera Format, Accessibility, etc.)
+   ========================================================================== */
+:root {
+    --ico-acc: #3358e0;
+    --ico-acc-soft: rgba(51, 88, 224, .18);
+    --ico-ink: #334155;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        --ico-acc: #7b9bff;
+        --ico-acc-soft: rgba(123, 155, 255, .24);
+        --ico-ink: #cbd5e1;
+    }
+}
+:root[data-theme="light"] {
+    --ico-acc: #3358e0;
+    --ico-acc-soft: rgba(51, 88, 224, .18);
+    --ico-ink: #334155;
+}
+:root[data-theme="dark"] {
+    --ico-acc: #7b9bff;
+    --ico-acc-soft: rgba(123, 155, 255, .24);
+    --ico-ink: #cbd5e1;
+}
+:root[data-theme="professional"] {
+    --ico-acc: #1d4ed8;
+    --ico-acc-soft: rgba(29, 78, 216, .16);
+    --ico-ink: #334155;
+}
+:root[data-theme="minimalist"] {
+    --ico-acc: #27272a;
+    --ico-acc-soft: rgba(39, 39, 42, .12);
+    --ico-ink: #3f3f46;
+}
+:root[data-theme="midnight"] {
+    --ico-acc: #38bdf8;
+    --ico-acc-soft: rgba(56, 189, 248, .22);
+    --ico-ink: #cbd5e1;
+}
+:root[data-theme="paper"] {
+    --ico-acc: #b45309;
+    --ico-acc-soft: rgba(180, 83, 9, .18);
+    --ico-ink: #57534e;
+}
+:root[data-theme="forest"] {
+    --ico-acc: #10b981;
+    --ico-acc-soft: rgba(16, 185, 129, .22);
+    --ico-ink: #cbd5e1;
+}
+
+/* Primary blue SVG strokes -> theme accent */
+:is(#doctools, #pdftools, #pptools) .rpane svg :is(
+    [stroke="#3b6fd6" i], [stroke="#2563eb" i], [stroke="#60a5fa" i], [stroke="#38bdf8" i],
+    [stroke="#3b82f6" i], [stroke="#2f5fd0" i], [stroke="#2f5fae" i], [stroke="#0284c7" i],
+    [stroke="#1d4ed8" i], [stroke="#156082" i], [stroke="#2f6fd6" i], [stroke="#0b72d1" i],
+    [stroke="#2f9bff" i], [stroke="#2f9fd8" i], [stroke="#4a90e2" i], [stroke="#2b6cd9" i],
+    [stroke="#4472c4" i], [stroke="#2f5aa8" i], [stroke="#4f81bd" i], [stroke="#6f93d6" i],
+    [stroke="#7fb0f0" i], [stroke="#0369a1" i], [stroke="#2b579a" i], [stroke="#0078d4" i],
+    [stroke="#1a73e8" i], [stroke="#4c7bf3" i], [stroke="#5b9bd5" i], [stroke="#93c5fd" i],
+    [stroke="#0f9ed5" i], [stroke="#2b6cb0" i], [stroke="#1d4e9e" i], [stroke="#4a7fd4" i],
+    [stroke="#86a5cd" i], [stroke="#3774b9" i], [stroke="#9fd8ee" i]
+) {
+    stroke: var(--ico-acc) !important;
+}
+
+/* Primary blue SVG fills -> theme accent */
+:is(#doctools, #pdftools, #pptools) .rpane svg :is(
+    [fill="#3b6fd6" i], [fill="#2563eb" i], [fill="#60a5fa" i], [fill="#38bdf8" i],
+    [fill="#3b82f6" i], [fill="#2f5fd0" i], [fill="#2f5fae" i], [fill="#0284c7" i],
+    [fill="#1d4ed8" i], [fill="#156082" i], [fill="#2f6fd6" i], [fill="#0b72d1" i],
+    [fill="#2f9bff" i], [fill="#2f9fd8" i], [fill="#4a90e2" i], [fill="#2b6cd9" i],
+    [fill="#4472c4" i], [fill="#2f5aa8" i], [fill="#4f81bd" i], [fill="#6f93d6" i],
+    [fill="#7fb0f0" i], [fill="#0369a1" i], [fill="#2b579a" i], [fill="#0078d4" i],
+    [fill="#1a73e8" i], [fill="#4c7bf3" i], [fill="#5b9bd5" i],
+    [fill="#0f9ed5" i], [fill="#2b6cb0" i], [fill="#1d4e9e" i], [fill="#4a7fd4" i]
+) {
+    fill: var(--ico-acc) !important;
+}
+
+/* Soft blue SVG tint fills -> soft theme accent tint */
+:is(#doctools, #pdftools, #pptools) .rpane svg :is(
+    [fill="#cfe0ff" i], [fill="#dbeafe" i], [fill="#93c5fd" i], [fill="#e0f2fe" i],
+    [fill="#cfe0fa" i], [fill="#e8f1ff" i], [fill="#eff6ff" i], [fill="#bfdbfe" i],
+    [fill="#cfe4ff" i], [fill="#d9e7fa" i], [fill="#9dc3f2" i], [fill="#dbe8ff" i],
+    [fill="#a8d0f0" i], [fill="#7dd3fc" i], [fill="#d6e4f0" i], [fill="#c7ddff" i],
+    [fill="#8fb3f0" i], [fill="#9fd8ee" i]
+) {
+    fill: var(--ico-acc-soft) !important;
+}
+
+/* Keep neutral dark icon outlines crisp on dark themes */
+:is(:root[data-theme="dark"], :root[data-theme="midnight"], :root[data-theme="forest"]) :is(#doctools, #pdftools, #pptools) .rpane svg :is(
+    [stroke="#555" i], [stroke="#555555" i], [stroke="#444" i], [stroke="#444444" i],
+    [stroke="#333" i], [stroke="#333333" i], [stroke="#666" i], [stroke="#666666" i],
+    [stroke="#475569" i], [stroke="#334155" i], [stroke="#374151" i]
+) {
+    stroke: var(--ico-ink) !important;
+}
+:is(:root[data-theme="dark"], :root[data-theme="midnight"], :root[data-theme="forest"]) :is(#doctools, #pdftools, #pptools) .rpane svg :is(
+    [fill="#fff" i], [fill="#ffffff" i]
+) {
+    fill: color-mix(in srgb, var(--panel) 85%, var(--ink) 15%) !important;
+}
+
+/* ==========================================================================
+   Office-grade crisp monoline ribbon icons across DOCX, PDF & PPTX
+   (all tabs including hidden contextual tabs):
+   - Thinner, uniform 1.08px–1.18px strokes (like Word & PowerPoint Fluent)
+   - Sharp rectangular corners (removes unnecessary rx/ry rounding on boxes,
+     tables, pages, slides & frames)
+   - Tight, minimal border-radius on ribbon controls
+   ========================================================================== */
+:is(#doctools, #pdftools, #pptools) .rpane:not([data-p="draw"]):not([data-p="ppdraw"]) :is(.tb, .tl-size, button):not(.cl) svg:not(.cv):not(.car) :is(path, rect, circle, ellipse, line, polyline, polygon):not([stroke="none" i]):not([stroke-width="2.5"]):not([stroke-width="3"]):not([stroke-width="3.5"]):not([stroke-width="4"]):not([stroke-width="5"]) {
+    vector-effect: non-scaling-stroke !important;
+    stroke-width: 1.12px !important;
+}
+:is(#doctools, #pdftools, #pptools) .rpane:not([data-p="draw"]):not([data-p="ppdraw"]) :is(.tb.wlg, .tb.lg):not(.cl) svg:not(.cv):not(.car) :is(path, rect, circle, ellipse, line, polyline, polygon):not([stroke="none" i]):not([stroke-width="2.5"]):not([stroke-width="3"]):not([stroke-width="3.5"]):not([stroke-width="4"]):not([stroke-width="5"]) {
+    vector-effect: non-scaling-stroke !important;
+    stroke-width: 1.18px !important;
+}
+/* Also refine non-pen utility icons on Draw tabs */
+:is(#doctools, #pdftools, #pptools) .rpane:is([data-p="draw"], [data-p="ppdraw"]) .tb:not(.pen):not([data-pen]) svg:not(.cv):not(.car) :is(path, rect, circle, ellipse, line, polyline, polygon):not([stroke="none" i]):not([stroke-width="2.5"]):not([stroke-width="3"]):not([stroke-width="3.5"]):not([stroke-width="4"]):not([stroke-width="5"]) {
+    vector-effect: non-scaling-stroke !important;
+    stroke-width: 1.15px !important;
+}
+/* Remove unnecessary corner radius on rectangular SVG icon frames (tables, pages, slides, boxes) */
+:is(#doctools, #pdftools, #pptools) .rpane :is(.tb, .tl-size, button) svg:not(.cv):not(.car) rect:is(
+    [rx=".5"], [rx="0.5"], [rx=".6"], [rx="0.6"], [rx=".7"], [rx="0.7"], [rx=".8"], [rx="0.8"],
+    [rx="1"], [rx="1.2"], [rx="1.5"], [rx="1.500"], [rx="1.6"], [rx="1.8"], [rx="2"], [rx="2.5"], [rx="3"]
+) {
+    rx: 0 !important;
+    ry: 0 !important;
+}
+/* Razor-sharp 90-degree joins on rectangular frames & grid lines */
+:is(#doctools, #pdftools, #pptools) .rpane :is(.tb, .tl-size, button) svg:not(.cv):not(.car) :is(rect, line) {
+    stroke-linejoin: miter !important;
+    stroke-linecap: square !important;
+}
+/* Crisp thin chevrons */
+:is(#doctools, #pdftools, #pptools) .rpane svg:is(.cv, .car) :is(path, polyline) {
+    vector-effect: non-scaling-stroke !important;
+    stroke-width: 1.25px !important;
+}
+/* Tight, crisp Office-style minimal border-radius on ribbon controls */
+:is(#doctools, #pdftools, #pptools) .rpane .tb,
+:is(#doctools, #pdftools, #pptools) .rpane select,
+:is(#doctools, #pdftools, #pptools) .rpane input[type="number"],
+:is(#doctools, #pdftools, #pptools) .rpane input[type="text"],
+:is(#doctools, #pdftools, #pptools) .rtabs > button {
+    border-radius: 2px !important;
+}
+:is(#doctools, #pdftools, #pptools) .rpane .wsc,
+:is(#doctools, #pdftools, #pptools) .rpane .pp-gal {
+    border-radius: 2px !important;
 }

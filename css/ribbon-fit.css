@@ -4,11 +4,11 @@ html body #doctools .rpane.tl-ribbon .wc{display:flex;flex-direction:column;just
 html body #doctools .rpane.tl-ribbon .tl-size,html body #doctools .rpane.tl-ribbon .tb.tl-small{height:24px!important;min-height:0;padding:0 6px;gap:6px;justify-content:flex-start;font-size:12.5px;line-height:1}
 html body #doctools .rpane.tl-ribbon .tl-size{padding:0 2px}
 html body #doctools .rpane.tl-ribbon .tl-size input{height:22px;width:56px;box-sizing:border-box;padding:0 4px;font-size:12.5px}
-html body #doctools .rpane.tl-ribbon .tl-size svg,html body #doctools .rpane.tl-ribbon .tb.tl-small svg{width:15px!important;height:15px!important;flex:none;color:#5b9bd5}
+html body #doctools .rpane.tl-ribbon .tl-size svg,html body #doctools .rpane.tl-ribbon .tb.tl-small svg{width:15px!important;height:15px!important;flex:none;color:var(--ico-acc,#5b9bd5)}
 html body #doctools .rpane.tl-ribbon .tl-align{align-self:center;grid-template-columns:repeat(3,26px);gap:2px}
 html body #doctools .rpane.tl-ribbon .tl-align .tb{width:26px;height:26px!important;min-width:0!important;padding:0;display:flex;align-items:center;justify-content:center}
 html body #doctools .rpane.tl-ribbon .tl-align svg{width:21px!important;height:21px!important}
-html body #doctools .rpane.tl-ribbon .tl-align .tb.on{outline:2px solid #3b6fd6;outline-offset:-1px;background:rgba(59,111,214,.2);border-radius:3px}
+html body #doctools .rpane.tl-ribbon .tl-align .tb.on{outline:2px solid var(--ico-acc,#3b6fd6);outline-offset:-1px;background:var(--ico-acc-soft,rgba(59,111,214,.2));border-radius:3px}
 html body #doctools .rpane.tl-ribbon .tb.tl-launch{height:14px!important;min-width:14px!important}
 html body #doctools .rpane.tl-ribbon .tb.tl-launch svg{width:12px!important;height:12px!important;color:inherit}
 
@@ -50,5 +50,6 @@ html body #doctools #cdstyles.wsc{width:calc(520px*var(--k))!important;transitio
 html body #doctools .rpane[data-p]{min-height:var(--ph,0px)}
 /* plain outline icons get a color; icons that already have colors keep them */
 html body #doctools .rpane[data-p] .tb.wlg:not(.cl)>svg:first-child,
-html body #doctools .rpane[data-p] .tb.wlg:not(.cl)>span:first-child>svg:only-child{color:#5b9bd5}
-html body #doctools .rpane[data-p] .tb.wlg:not(.cl):hover>svg:first-child{color:#7fb2ea}
+html body #doctools .rpane[data-p] .tb.wlg:not(.cl)>span:first-child>svg:only-child{color:var(--ico-acc,#5b9bd5)}
+html body #doctools .rpane[data-p] .tb.wlg:not(.cl):hover>svg:first-child,
+html body #doctools .rpane[data-p] .tb.wlg:not(.cl):hover>span:first-child>svg:only-child{color:color-mix(in srgb,var(--ico-acc,#5b9bd5) 82%,var(--ink,#fff))}

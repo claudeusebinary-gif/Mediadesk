@@ -73,7 +73,7 @@
         <input id="dfile" type="file" accept=".docx,.doc,.odt,.rtf,.txt,.md,.pdf,.pptx,.odp,.ppt,.xlsx,.ods,.xls,.csv" multiple hidden>
         <button id="edit" class="pb" title="Edit this video or photo (E)" hidden><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="hnl">Edit</span></button>
         <button id="galbtn" title="See every file full screen (G)"><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="hnl">Gallery</span></button>
-        <button id="docbtn" title="Open, create and edit Word documents, PDFs and PowerPoint slides (D)"><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span class="hnl">Documents</span></button>
+        <button id="docbtn" title="Open, create and edit Word documents, Excel spreadsheets, PDFs and PowerPoint slides (D)"><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span class="hnl">Documents</span></button>
         <button id="setbtn" title="Settings"><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span class="hnl">Settings</span></button>
         <button id="theme" title="Toggle light or dark"><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="hnl">Theme</span></button>
         <button id="homebtn" title="Back to Home"><svg class="hni" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="hnl">Home</span></button>
@@ -143,12 +143,12 @@
                             </article>
                         </div>
 
-                        <div style="display:flex;gap:10px;flex-wrap:wrap">
-                            <button id="emptyppt" class="mdh-newp" type="button">
+                        <div class="mdh-newrow" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                            <button id="emptyppt" class="mdh-newp" type="button" style="width:100%;min-width:0">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                 New presentation
                             </button>
-                            <button id="emptyxlsx" class="mdh-newp" type="button" style="border-color:rgba(33,115,70,.45)">
+                            <button id="emptyxlsx" class="mdh-newp" type="button" style="width:100%;min-width:0;border-color:rgba(33,115,70,.45)">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                                 New workbook
                             </button>
@@ -160,6 +160,17 @@
                             <button type="button" class="mdh-key" data-mdh-key="play"><kbd>Space</kbd> Play or pause</button>
                             <button type="button" class="mdh-key" data-mdh-key="fs"><kbd>F</kbd> Full screen</button>
                         </div>
+
+                        <footer class="mdh-legal" aria-label="Legal notice">
+                            <span>Mediadesk is an independent app and is not affiliated with or endorsed by Microsoft.</span>
+                            <span class="mdh-legal-links">
+                                <button type="button" data-mdh-legal="1">Privacy</button>
+                                <i aria-hidden="true">·</i>
+                                <button type="button" data-mdh-legal="1">Terms</button>
+                                <i aria-hidden="true">·</i>
+                                <button type="button" data-mdh-legal="1">Licenses</button>
+                            </span>
+                        </footer>
                     </div>
                 </section>
 
@@ -744,10 +755,10 @@
                         <option value="arrow">Arrow</option>
                     </select>
                     <label class="tb cl" title="Colour (text, outline, pen)"><span>A</span><input type="color"
-                            id="pxcol" value="#d93025" aria-label="Colour"></label>
+                            id="pxcol" value="#042433" aria-label="Colour"></label>
                     <label class="tb cl" title="Fill and highlight colour"><span>▮</span><input type="color" id="pxfill"
-                            value="#ffe600" aria-label="Fill colour"></label>
-                    <label class="chk" title="Fill shapes with the fill colour"><input type="checkbox" id="pxnofill">
+                            value="#156082" aria-label="Fill colour"></label>
+                    <label class="chk" title="Fill shapes with the fill colour"><input type="checkbox" id="pxnofill" checked>
                         Fill</label>
                     <input id="pxsize" type="number" min="1" max="300" value="14"
                         style="width:64px;height:30px;padding:0 6px" title="Text size or line width" aria-label="Size">
@@ -794,8 +805,8 @@
                 </div>
                 <div id="docscroll">
                     <div id="docempty">
-                        <h3>Documents, PDFs &amp; Slides</h3>
-                        <p id="docemptyp">Open a folder to see every Word, PDF and PowerPoint file inside it, then click
+                        <h3>Documents, Spreadsheets &amp; Slides</h3>
+                        <p id="docemptyp">Open a folder to see every Word, Excel, PDF and PowerPoint file inside it, then click
                             one to read and edit it (or present it). Or pick individual files, or start something new
                             with <b>New</b>.</p>
                         <div class="row"><button id="docemptynew">New document</button><button id="docemptyf" style="display:none">Open folder</button> <button
@@ -856,9 +867,9 @@
         <h3>Insert a shape</h3>
         <div class="grid" id="shgrid"></div>
         <div class="pv" id="shpv"></div>
-        <div class="row"><label>Fill <input type="color" id="shfill" value="#4f8ef7"></label><label class="chk"><input
+        <div class="row"><label>Fill <input type="color" id="shfill" value="#156082"></label><label class="chk"><input
                     type="checkbox" id="shnofill"> No fill</label><label>Outline <input type="color" id="shstroke"
-                    value="#1f4e99"></label><label>Width <input type="number" id="shsw" min="0" max="40"
+                    value="#042433"></label><label>Width <input type="number" id="shsw" min="0" max="40"
                     value="3"></label></div>
         <div class="row"><label>Size <input type="number" id="shw" min="20" max="620" value="220"> × <input
                     type="number" id="shh" min="20" max="900" value="130"></label></div>

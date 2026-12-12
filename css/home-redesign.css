@@ -16,7 +16,7 @@
     --mdh-glow: rgba(76, 95, 224, .10);
 }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
+    :root:not([data-theme]) {
         --mdh-bg: #080a10;
         --mdh-panel: #0e121b;
         --mdh-hover: #131825;
@@ -50,6 +50,61 @@
     --mdh-pptx: #f97316;
     --mdh-pdf: #f87171;
     --mdh-glow: rgba(123, 140, 247, .14);
+}
+:root[data-theme="professional"] {
+    --mdh-bg: #eef2f7;
+    --mdh-panel: #ffffff;
+    --mdh-hover: #e5ecf6;
+    --mdh-line: #d4dde9;
+    --mdh-text: #0f172a;
+    --mdh-muted: #475569;
+    --mdh-accent: #1d4ed8;
+    --mdh-on: #ffffff;
+    --mdh-glow: rgba(29, 78, 216, .10);
+}
+:root[data-theme="minimalist"] {
+    --mdh-bg: #f8f8f8;
+    --mdh-panel: #ffffff;
+    --mdh-hover: #efefef;
+    --mdh-line: #e4e4e7;
+    --mdh-text: #111111;
+    --mdh-muted: #6b7280;
+    --mdh-accent: #18181b;
+    --mdh-on: #ffffff;
+    --mdh-glow: rgba(24, 24, 27, .07);
+}
+:root[data-theme="midnight"] {
+    --mdh-bg: #070b14;
+    --mdh-panel: #0f1629;
+    --mdh-hover: #162038;
+    --mdh-line: #1e2d4d;
+    --mdh-text: #eef2ff;
+    --mdh-muted: #94a3b8;
+    --mdh-accent: #38bdf8;
+    --mdh-on: #041322;
+    --mdh-glow: rgba(56, 189, 248, .14);
+}
+:root[data-theme="paper"] {
+    --mdh-bg: #f3ede2;
+    --mdh-panel: #fcf9f2;
+    --mdh-hover: #ebe2d2;
+    --mdh-line: #ded5c4;
+    --mdh-text: #292524;
+    --mdh-muted: #78716c;
+    --mdh-accent: #b45309;
+    --mdh-on: #ffffff;
+    --mdh-glow: rgba(180, 83, 9, .10);
+}
+:root[data-theme="forest"] {
+    --mdh-bg: #07130f;
+    --mdh-panel: #0d1f19;
+    --mdh-hover: #132c24;
+    --mdh-line: #1c3d32;
+    --mdh-text: #ecfdf5;
+    --mdh-muted: #86b3a4;
+    --mdh-accent: #10b981;
+    --mdh-on: #031a12;
+    --mdh-glow: rgba(16, 185, 129, .14);
 }
 
 /* Full-bleed homepage below the existing Mediadesk navbar */
@@ -513,44 +568,45 @@ body:not(.hasfiles) #stage {
 }
 #empty .mdh-side-foot {
     margin-top: auto;
-    padding-top: 16px;
+    padding-top: 10px;
     border-top: 1px solid var(--mdh-line);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 7px;
 }
 #empty .mdh-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: 6px;
 }
 #empty .mdh-stats div {
-    padding: 2px 4px;
+    padding: 0 2px;
 }
 #empty .mdh-stats b {
     display: block;
-    font-size: 17px;
+    font-size: 13.5px;
+    line-height: 1.2;
     font-weight: 600;
     color: var(--mdh-text);
     font-variant-numeric: tabular-nums;
 }
 #empty .mdh-stats span {
-    font-size: 11.5px;
+    font-size: 10.5px;
     color: var(--mdh-muted);
 }
 #empty .mdh-store {
-    padding: 0 4px;
+    padding: 0 2px;
 }
 #empty .mdh-store-top {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: 11px;
     color: var(--mdh-muted);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     font-variant-numeric: tabular-nums;
 }
 #empty .mdh-store-bar {
-    height: 4px;
+    height: 3px;
     background: var(--mdh-line);
     border-radius: 2px;
     overflow: hidden;
@@ -561,6 +617,43 @@ body:not(.hasfiles) #stage {
     width: 0%;
     background: var(--mdh-accent);
     transition: width .25s ease;
+}
+
+#empty .mdh-legal {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mdh-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--mdh-muted);
+}
+#empty .mdh-legal-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+#empty .mdh-legal-links i {
+    font-style: normal;
+    opacity: .6;
+}
+#empty .mdh-legal-links button {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: 500 11.5px/1.4 inherit;
+    color: var(--mdh-muted);
+    cursor: pointer;
+    transition: color .14s;
+}
+#empty .mdh-legal-links button:hover {
+    color: var(--mdh-accent);
+    text-decoration: underline;
 }
 
 @media (max-width: 900px) {
